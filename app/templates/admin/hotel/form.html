@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+{% block title %}{{ title }} - {{ business_name }}{% endblock %}
+{% block content %}
+{% include "admin/hotel/_nav.html" %}
+<h1 class="h3 mb-3">{{ title }}</h1>
+<form method="post" novalidate style="max-width: 560px">
+  {{ form.hidden_tag() }}
+  {% for field in form if field.type not in ("CSRFTokenField", "SubmitField") %}
+    {{ render_field(field) }}
+  {% endfor %}
+  {{ form.submit(class="btn btn-dark") }}
+  <a class="btn btn-link" href="{{ back }}">Cancel</a>
+</form>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+{% block title %}Maintenance blocks - {{ business_name }}{% endblock %}
+{% block content %}
+{% include "admin/hotel/_nav.html" %}
+<h1 class="h3 mb-3">Maintenance blocks</h1>
+
+{% if blocks %}
+<div class="table-responsive">
+<table class="table align-middle">
+  <thead><tr><th>Room</th><th>From</th><th>Until (not included)</th><th>Reason</th><th></th></tr></thead>
+  <tbody>
+  {% for b in blocks %}
+    <tr>
+      <td>{{ numbers.get(b.room_id, '?') }}</td>
+      <td>{{ b.start_date }}</td>
+      <td>{{ b.end_date }}</td>
+      <td>{{ b.reason }}</td>
+      <td class="text-end">
+        <form method="post" action="{{ url_for('admin.room_block_remove', block_id=b.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-danger" type="submit">Remove block</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+  <p class="text-muted">No current or upcoming blocks.</p>
+{% endif %}
+
+<h2 class="h5 mt-4">Block a room</h2>
+{% if form.room_id.choices %}
+<form method="post" novalidate style="max-width: 560px">
+  {{ form.hidden_tag() }}
+  {{ render_field(form.room_id) }}
+  {{ render_field(form.start_date) }}
+  {{ render_field(form.end_date) }}
+  {{ render_field(form.reason) }}
+  {{ form.submit(class="btn btn-dark") }}
+</form>
+{% else %}
+  <p class="text-muted">Add a room first.</p>
+{% endif %}
+{% endblock %}

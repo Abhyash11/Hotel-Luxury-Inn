@@ -3,5 +3,13 @@
 {% block content %}
 <h1 class="h3 mb-3">Staff area</h1>
 <p>Signed in as <strong>{{ current_user.full_name }}</strong> ({{ current_user.role }}).</p>
-<p class="text-muted">Hotel and restaurant tools will appear here in later phases.</p>
+{% if current_user.role in ('admin', 'manager') %}
+  <h2 class="h5 mt-4">Hotel setup</h2>
+  <div class="list-group" style="max-width: 420px">
+    <a class="list-group-item list-group-item-action" href="{{ url_for('admin.room_types') }}">Room types and prices</a>
+    <a class="list-group-item list-group-item-action" href="{{ url_for('admin.rooms') }}">Rooms</a>
+    <a class="list-group-item list-group-item-action" href="{{ url_for('admin.room_blocks') }}">Maintenance blocks</a>
+  </div>
+{% endif %}
+<p class="text-muted mt-4">Reservations, restaurant tools and reports will appear here in later phases.</p>
 {% endblock %}

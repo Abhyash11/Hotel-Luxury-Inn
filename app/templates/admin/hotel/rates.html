@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+{% block title %}Seasonal prices - {{ business_name }}{% endblock %}
+{% block content %}
+{% include "admin/hotel/_nav.html" %}
+<h1 class="h3 mb-1">Seasonal prices: {{ room_type.name }}</h1>
+<p class="text-muted">Standard rate: {{ room_type.base_rate_cents|money }} per night. A seasonal price replaces it on the nights it covers. If two seasonal prices overlap, the one added later wins.</p>
+
+{% if periods %}
+<div class="table-responsive">
+<table class="table align-middle">
+  <thead><tr><th>Name</th><th>From</th><th>Until (not included)</th><th>Nightly rate</th><th></th></tr></thead>
+  <tbody>
+  {% for p in periods %}
+    <tr>
+      <td>{{ p.name }}</td>
+      <td>{{ p.start_date }}</td>
+      <td>{{ p.end_date }}</td>
+      <td>{{ p.nightly_rate_cents|money }}</td>
+      <td class="text-end">
+        <form method="post" action="{{ url_for('admin.rate_period_delete', period_id=p.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+  <p class="text-muted">No seasonal prices yet.</p>
+{% endif %}
+
+<h2 class="h5 mt-4">Add a seasonal price</h2>
+<form method="post" novalidate style="max-width: 560px">
+  {{ form.hidden_tag() }}
+  {{ render_field(form.name) }}
+  {{ render_field(form.start_date) }}
+  {{ render_field(form.end_date) }}
+  {{ render_field(form.nightly_rate) }}
+  {{ form.submit(class="btn btn-dark") }}
+</form>
+{% endblock %}

@@ -22,6 +22,7 @@ class Config:
     SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     BUSINESS_NAME = os.environ.get("BUSINESS_NAME", "Hotel Luxury Inn")
+    CURRENCY = os.environ.get("CURRENCY", "NPR")
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # uploads limited to 5 MB
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
