@@ -46,3 +46,42 @@ class MenuCategory(TimestampMixin, db.Model):
             name="ck_menu_categories_name",
         ),
     )
+
+
+class MenuItem(TimestampMixin, db.Model):
+    """A food or drink item offered by the restaurant."""
+
+    __tablename__ = "menu_items"
+
+    id = db.Column(db.Integer, primary_key=True)
+    category_id = db.Column(
+        db.Integer,
+        db.ForeignKey("menu_categories.id"),
+        nullable=False,
+        index=True,
+    )
+    name = db.Column(db.String(120), nullable=False)
+    description = db.Column(db.Text)
+    price_cents = db.Column(db.Integer, nullable=False)
+    is_vegetarian = db.Column(db.Boolean, nullable=False, default=False)
+    preparation_minutes = db.Column(db.Integer)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+    available = db.Column(db.Boolean, nullable=False, default=True)
+
+    category = db.relationship("MenuCategory", backref="items")
+
+    __table_args__ = (
+        db.CheckConstraint("price_cents >= 0", name="ck_menu_items_price"),
+        db.CheckConstraint(
+            "preparation_minutes IS NULL OR preparation_minutes >= 0",
+            name="ck_menu_items_preparation",
+        ),
+        db.CheckConstraint(
+            "length(trim(name)) > 0",
+            name="ck_menu_items_name",
+        ),
+        db.UniqueConstraint(
+            "category_id", "name",
+            name="uq_menu_items_category_name",
+        ),
+    )
