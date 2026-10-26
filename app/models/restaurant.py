@@ -85,3 +85,107 @@ class MenuItem(TimestampMixin, db.Model):
             name="uq_menu_items_category_name",
         ),
     )
+
+
+class RestaurantOrder(TimestampMixin, db.Model):
+    """A dine-in or takeaway restaurant order."""
+
+    __tablename__ = "restaurant_orders"
+
+    STATUS_OPEN = "open"
+    STATUS_SUBMITTED = "submitted"
+    STATUS_PREPARING = "preparing"
+    STATUS_READY = "ready"
+    STATUS_SERVED = "served"
+    STATUS_CANCELLED = "cancelled"
+
+    id = db.Column(db.Integer, primary_key=True)
+    order_type = db.Column(db.String(20), nullable=False)
+    table_id = db.Column(
+        db.Integer,
+        db.ForeignKey("restaurant_tables.id"),
+        nullable=True,
+        index=True,
+    )
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=False,
+    )
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default=STATUS_OPEN,
+    )
+    notes = db.Column(db.Text)
+    total_cents = db.Column(db.Integer, nullable=False, default=0)
+
+    table = db.relationship("RestaurantTable")
+    created_by = db.relationship("User")
+    items = db.relationship(
+        "RestaurantOrderItem",
+        back_populates="order",
+        cascade="all, delete-orphan",
+    )
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "order_type IN ('dine_in', 'takeaway')",
+            name="ck_restaurant_orders_type",
+        ),
+        db.CheckConstraint(
+            "status IN ('open', 'submitted', 'preparing', "
+            "'ready', 'served', 'cancelled')",
+            name="ck_restaurant_orders_status",
+        ),
+        db.CheckConstraint(
+            "(order_type = 'dine_in' AND table_id IS NOT NULL) OR "
+            "(order_type = 'takeaway' AND table_id IS NULL)",
+            name="ck_restaurant_orders_table",
+        ),
+        db.CheckConstraint(
+            "total_cents >= 0",
+            name="ck_restaurant_orders_total",
+        ),
+    )
+
+
+class RestaurantOrderItem(TimestampMixin, db.Model):
+    """An ordered menu item with its original price preserved."""
+
+    __tablename__ = "restaurant_order_items"
+
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(
+        db.Integer,
+        db.ForeignKey("restaurant_orders.id"),
+        nullable=False,
+        index=True,
+    )
+    menu_item_id = db.Column(
+        db.Integer,
+        db.ForeignKey("menu_items.id"),
+        nullable=False,
+    )
+    item_name = db.Column(db.String(120), nullable=False)
+    quantity = db.Column(db.Integer, nullable=False)
+    unit_price_cents = db.Column(db.Integer, nullable=False)
+    line_total_cents = db.Column(db.Integer, nullable=False)
+
+    order = db.relationship("RestaurantOrder", back_populates="items")
+    menu_item = db.relationship("MenuItem")
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "quantity >= 1",
+            name="ck_restaurant_order_items_quantity",
+        ),
+        db.CheckConstraint(
+            "unit_price_cents >= 0",
+            name="ck_restaurant_order_items_price",
+        ),
+        db.CheckConstraint(
+            "line_total_cents = quantity * unit_price_cents",
+            name="ck_restaurant_order_items_total",
+        ),
+    )

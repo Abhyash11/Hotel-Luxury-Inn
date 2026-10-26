@@ -10,4 +10,10 @@ from .hotel import (  # noqa: F401
 )
 from .user import User  # noqa: F401
 
-from .restaurant import MenuCategory, MenuItem, RestaurantTable  # noqa: F401
+from .restaurant import (  # noqa: F401
+    MenuCategory,
+    MenuItem,
+    RestaurantOrder,
+    RestaurantOrderItem,
+    RestaurantTable,
+)  # noqa: F401
