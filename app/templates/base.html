@@ -11,6 +11,21 @@
     <div class="container">
       <a class="navbar-brand" href="{{ url_for('public.home') }}">{{ business_name }}</a>
       <div class="d-flex align-items-center gap-2">
+        <form method="post" action="{{ url_for('public.set_currency') }}" class="m-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="currency-select" class="visually-hidden">Display currency</label>
+          <select id="currency-select"
+                  name="currency"
+                  class="form-select form-select-sm"
+                  aria-label="Display currency"
+                  onchange="this.form.submit()">
+            {% for code, name in supported_currencies.items() %}
+              <option value="{{ code }}" {% if code == display_currency %}selected{% endif %}>
+                {{ code }}
+              </option>
+            {% endfor %}
+          </select>
+        </form>
         {% if current_user.is_authenticated %}
           {% if current_user.is_staff %}
             <a class="btn btn-outline-light btn-sm" href="{{ url_for('admin.dashboard') }}">Staff area</a>

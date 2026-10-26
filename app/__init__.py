@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask, render_template
+from flask import Flask, render_template, session
 from werkzeug.exceptions import HTTPException
 
 from .config import config_by_name
@@ -44,7 +44,17 @@ def create_app(config_name=None):
 
     @app.context_processor
     def inject_business():
-        return {"business_name": app.config["BUSINESS_NAME"]}
+        from .currency import SUPPORTED_CURRENCIES
+
+        selected = session.get("display_currency", app.config["CURRENCY"])
+        if selected not in SUPPORTED_CURRENCIES:
+            selected = app.config["CURRENCY"]
+
+        return {
+            "business_name": app.config["BUSINESS_NAME"],
+            "supported_currencies": SUPPORTED_CURRENCIES,
+            "display_currency": selected,
+        }
 
     return app
 
