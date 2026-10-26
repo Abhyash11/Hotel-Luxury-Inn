@@ -1,2 +1,11 @@
+from . import sqlite_pragma  # noqa: F401
 from .audit import AuditLog  # noqa: F401
+from .hotel import (  # noqa: F401
+    RatePeriod,
+    Reservation,
+    Room,
+    RoomBlock,
+    RoomNight,
+    RoomType,
+)
 from .user import User  # noqa: F401
