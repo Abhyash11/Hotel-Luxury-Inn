@@ -73,4 +73,18 @@
   {% endfor %}
   {% endif %}
 </section>
+
+{% if can_manage %}
+<section>
+<h2>Billing and Printing</h2>
+<p><a href="{{ url_for('admin.restaurant_print_bill', order_id=order.id) }}">Print Restaurant Bill</a></p>
+{% if order.payment %}
+<p><a href="{{ url_for('admin.restaurant_cash_receipt', order_id=order.id) }}">Print Cash Receipt</a></p>
+{% elif order.status == 'served' %}
+<p><a href="{{ url_for('admin.restaurant_cash_payment', order_id=order.id) }}">Collect Cash</a></p>
+<p><a href="{{ url_for('admin.restaurant_demo_payment', order_id=order.id, provider='esewa') }}">eSewa Demo</a>
+ | <a href="{{ url_for('admin.restaurant_demo_payment', order_id=order.id, provider='khalti') }}">Khalti Demo</a></p>
+{% endif %}
+</section>
+{% endif %}
 {% endblock %}

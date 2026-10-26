@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+@media print {
+  nav, footer, .no-print { display:none!important; }
+  body { background:white; color:black; }
+  .paper { width:76mm; margin:auto; font-size:12px; }
+}
+</style>
+<section class="container py-4 paper">
+<h1>{{ business_name }}</h1>
+<h2>Restaurant Bill</h2>
+<strong>NOT A PAYMENT RECEIPT</strong>
+<p>Order #{{ order.id }} | {{ order.order_type }}</p>
+<p>Table: {{ order.table.table_number if order.table else 'Takeaway' }}</p>
+<table class="table">
+<tr><th>Item</th><th>Qty</th><th>NPR</th></tr>
+{% for item in order.items %}
+<tr><td>{{ item.item_name }}</td><td>{{ item.quantity }}</td>
+<td>{{ '%.2f'|format(item.line_total_cents/100) }}</td></tr>
+{% endfor %}
+</table>
+<h2>Total: NPR {{ '%.2f'|format(order.total_cents/100) }}</h2>
+<p>{{ 'Cash paid' if order.payment else 'Payment not recorded' }}</p>
+<div class="no-print"><button onclick="window.print()">Print Bill</button></div>
+</section>
+{% endblock %}

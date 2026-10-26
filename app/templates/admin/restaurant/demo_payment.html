@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="container py-4">
+<h1>{{ provider|upper }} ? Demo Checkout</h1>
+<h2>SIMULATION ONLY ? NO REAL PAYMENT</h2>
+<p>Order #{{ order.id }} ? NPR {{ '%.2f'|format(order.total_cents/100) }}</p>
+<p>No money is transferred. This demonstration does not mark the order paid.</p>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="provider" value="{{ provider }}">
+<button type="submit">Simulate Checkout</button>
+</form>
+</section>
+{% endblock %}

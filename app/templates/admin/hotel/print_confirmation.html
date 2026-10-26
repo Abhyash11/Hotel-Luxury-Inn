@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+@media print {
+  nav, footer, .no-print { display:none!important; }
+  body { color:black; background:white; }
+  .confirmation { max-width:190mm; margin:auto; }
+}
+</style>
+<section class="container py-4 confirmation">
+<h1>{{ business_name }}</h1>
+<h2>Hotel Reservation Details</h2>
+<p><strong>Reference:</strong> {{ reservation.reference }}</p>
+<p><strong>Guest:</strong> {{ reservation.guest_name }}</p>
+<p><strong>Email:</strong> {{ reservation.guest_email }}</p>
+<p><strong>Phone:</strong> {{ reservation.guest_phone or '-' }}</p>
+<p><strong>Room type:</strong> {{ reservation.room_type.name }}</p>
+<p><strong>Room:</strong> {{ reservation.room.room_number }}</p>
+<p><strong>Check-in:</strong> {{ reservation.check_in_date }}</p>
+<p><strong>Check-out:</strong> {{ reservation.check_out_date }}</p>
+<p><strong>Guests:</strong> {{ reservation.adults }} adults, {{ reservation.children }} children</p>
+<p><strong>Status:</strong> {{ reservation.status.replace('_', ' ').title() }}</p>
+<h2>Booking total: NPR {{ '%.2f'|format(reservation.total_cents/100) }}</h2>
+<p><strong>Payment status:</strong> Not verified by this confirmation.</p>
+{% if reservation.status == 'pending' %}
+<p><strong>Pending reservation ? not yet confirmed.</strong></p>
+{% elif reservation.status == 'cancelled' %}
+<p><strong>Cancelled reservation ? not valid for check-in.</strong></p>
+{% elif reservation.status == 'no_show' %}
+<p><strong>No-show reservation ? not valid for check-in.</strong></p>
+{% endif %}
+<p>This document confirms the reservation details shown above, not receipt of payment.</p>
+<div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div>
+</section>
+{% endblock %}

@@ -41,4 +41,21 @@
   {% endfor %}
   </tbody>
 </table>
+
+<div class="container my-3">
+  <h3>Print Hotel Booking Confirmations</h3>
+  {% for reservation in reservations %}
+    <p>
+      <strong>{{ reservation.reference }}</strong>
+      ? {{ reservation.guest_name }}
+
+      <a href="{{ url_for('admin.hotel_print_confirmation',
+                         reservation_id=reservation.id) }}"
+         target="_blank"
+         rel="noopener">
+        Print Confirmation
+      </a>
+    </p>
+  {% endfor %}
+</div>
 {% endblock %}

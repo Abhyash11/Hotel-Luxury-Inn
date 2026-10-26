@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="container py-4">
+<h1>Cash Payment ? Order #{{ order.id }}</h1>
+<h2>NPR {{ '%.2f'|format(order.total_cents/100) }}</h2>
+<form method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="cash_received">Cash received (NPR)</label>
+<input id="cash_received" type="number" name="cash_received" step="0.01"
+min="{{ '%.2f'|format(order.total_cents/100) }}" required>
+<button type="submit">Confirm Cash Payment</button>
+</form>
+</section>
+{% endblock %}

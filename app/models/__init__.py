@@ -17,3 +17,5 @@ from .restaurant import (  # noqa: F401
     RestaurantOrderItem,
     RestaurantTable,
 )  # noqa: F401
+
+from .restaurant_payment import RestaurantPayment
