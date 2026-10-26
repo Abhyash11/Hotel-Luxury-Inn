@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Reservation Received{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body">
+    <h1>Reservation Request Received</h1>
+    <p>Your reservation is pending, not yet confirmed.</p>
+    <p><strong>Reference:</strong> {{ reservation.reference }}</p>
+    <p><strong>Room:</strong> {{ reservation.room_type.name }}</p>
+    <p><strong>Check-in:</strong> {{ reservation.check_in_date }}</p>
+    <p><strong>Check-out:</strong> {{ reservation.check_out_date }}</p>
+    <p><strong>Total:</strong>
+       NPR {{ "%.2f"|format(reservation.total_cents / 100) }}</p>
+    <p><strong>Status:</strong> {{ reservation.status }}</p>
+    <p>This reservation hold expires after 30 minutes unless confirmed.</p>
+    <a href="{{ url_for('public.search_rooms') }}" class="btn btn-primary">
+      Search More Rooms
+    </a>
+  </div>
+</div>
+{% endblock %}

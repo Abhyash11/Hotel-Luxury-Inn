@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Find Rooms - {{ business_name }}{% endblock %}
+{% block content %}
+<h1>Find Your Room</h1>
+<p>Search available rooms at {{ business_name }}.</p>
+
+<form method="get" action="{{ url_for('public.search_rooms') }}" class="row g-3 mb-4">
+  <div class="col-md-3">
+    <label class="form-label">Check-in</label>
+    <input type="date" name="check_in" class="form-control"
+           min="{{ today }}" value="{{ check_in }}" required>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Check-out</label>
+    <input type="date" name="check_out" class="form-control"
+           min="{{ today }}" value="{{ check_out }}" required>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label">Adults</label>
+    <input type="number" name="adults" class="form-control"
+           min="1" value="{{ adults }}" required>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label">Children</label>
+    <input type="number" name="children" class="form-control"
+           min="0" value="{{ children }}" required>
+  </div>
+  <div class="col-md-2 d-flex align-items-end">
+    <button class="btn btn-primary w-100">Search</button>
+  </div>
+</form>
+
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+{% if check_in and check_out and not error %}
+  {% if results %}
+    {% for item in results %}
+    <div class="card mb-3">
+      <div class="card-body">
+        <h3>{{ item.room_type.name }}</h3>
+        <p>{{ item.room_type.description or "Comfortable hotel room" }}</p>
+        <p>{{ item.rooms_left }} room(s) available</p>
+        <p><strong>Total: NPR {{ "%.2f"|format(item.total_cents / 100) }}</strong>
+           for {{ item.nights }} night(s)</p>
+
+        <form method="post"
+              action="{{ url_for('public.book_room', type_id=item.room_type.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="check_in" value="{{ check_in }}">
+          <input type="hidden" name="check_out" value="{{ check_out }}">
+          <input type="hidden" name="adults" value="{{ adults }}">
+          <input type="hidden" name="children" value="{{ children }}">
+
+          <div class="row g-2 mb-2">
+            <div class="col-md-6">
+              <input class="form-control" name="guest_name"
+                     placeholder="Full name" maxlength="120" required>
+            </div>
+            <div class="col-md-6">
+              <input class="form-control" type="email" name="guest_email"
+                     placeholder="Email address" maxlength="254" required>
+            </div>
+            <div class="col-md-6">
+              <input class="form-control" name="guest_phone"
+                     placeholder="Phone (optional)" maxlength="30">
+            </div>
+            <div class="col-md-6">
+              <input class="form-control" name="special_requests"
+                     placeholder="Special requests (optional)">
+            </div>
+          </div>
+
+          <button class="btn btn-success">Request Reservation</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <p>No rooms are available for those dates and guest counts.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}
