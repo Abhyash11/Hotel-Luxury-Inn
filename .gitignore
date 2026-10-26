@@ -7,3 +7,4 @@ instance/
 *.sqlite3
 app/static/uploads/*
 !app/static/uploads/.gitkeep
+backups/
