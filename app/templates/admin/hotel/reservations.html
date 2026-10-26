@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Front Desk Reservations{% endblock %}
+{% block content %}
+<h1>Front Desk Reservations</h1>
+<p><a href="{{ url_for('admin.housekeeping') }}">Housekeeping</a></p>
+<table class="table table-striped">
+  <thead>
+    <tr><th>Reference</th><th>Guest</th><th>Room</th>
+        <th>Check-in</th><th>Check-out</th><th>Status</th><th>Action</th></tr>
+  </thead>
+  <tbody>
+  {% for r in reservations %}
+    <tr>
+      <td>{{ r.reference }}</td>
+      <td>{{ r.guest_name }}</td>
+      <td>{{ r.room.room_number }}</td>
+      <td>{{ r.check_in_date }}</td>
+      <td>{{ r.check_out_date }}</td>
+      <td>{{ r.status }}</td>
+      <td>
+        {% if r.status == "pending" %}
+          {% set action = "confirm" %}
+          {% set label = "Confirm" %}
+        {% elif r.status == "confirmed" %}
+          {% set action = "check-in" %}
+          {% set label = "Check In" %}
+        {% else %}
+          {% set action = "check-out" %}
+          {% set label = "Check Out" %}
+        {% endif %}
+        <form method="post"
+              action="{{ url_for('admin.staff_reservation_action',
+                                 reservation_id=r.id, action=action) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-primary">{{ label }}</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7">No active reservations.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

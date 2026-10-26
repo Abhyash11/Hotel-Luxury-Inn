@@ -1,3 +1,4 @@
+from datetime import timezone
 """Hotel booking rules. Routes call these; they never repeat the rules."""
 import secrets
 from datetime import date, timedelta
@@ -242,6 +243,13 @@ def create_reservation(
 
 
 def _apply_status(reservation, new_status):
+    if (
+        new_status == "confirmed"
+        and reservation.status == "pending"
+        and reservation.expires_at is not None
+        and reservation.expires_at.replace(tzinfo=timezone.utc) <= utcnow()
+    ):
+        raise BookingError("This booking hold has expired. Please create a new booking.")
     if new_status not in STATUS_TRANSITIONS:
         raise BookingError("Unknown reservation status.")
     if new_status not in STATUS_TRANSITIONS[reservation.status]:
@@ -261,12 +269,13 @@ def _apply_status(reservation, new_status):
         reservation.expires_at = None
 
 
-def change_status(reservation, new_status, user=None):
-    """Check-in and check-out date rules are added in Phase 5d."""
+def change_status(reservation, new_status, user=None, commit=True):
+    """Change reservation status; optionally let the caller commit atomically."""
     _apply_status(reservation, new_status)
     if user is not None:
         record("reservation_" + new_status, user, reservation.reference)
-    db.session.commit()
+    if commit:
+        db.session.commit()
     return reservation
 
 

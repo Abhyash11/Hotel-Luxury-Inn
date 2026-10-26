@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from flask import current_app, flash, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import func, select
 
@@ -9,10 +9,10 @@ from . import bp
 from .forms import BlockForm, RatePeriodForm, RoomForm, RoomTypeForm
 from ..auth.decorators import roles_required
 from ..extensions import db
-from ..models.hotel import RatePeriod, Room, RoomBlock, RoomNight, RoomType
-from ..models.user import ROLE_ADMIN, ROLE_MANAGER
+from ..models.hotel import RatePeriod, Room, RoomBlock, RoomNight, RoomType, Reservation, HOUSEKEEPING_STATUSES
+from ..models.user import ROLE_ADMIN, ROLE_MANAGER, ROLE_RECEPTION
 from ..services.audit import record
-from ..services.hotel import BookingError, block_room, remove_block
+from ..services.hotel import BookingError, block_room, remove_block, change_status
 
 MANAGE = (ROLE_ADMIN, ROLE_MANAGER)
 
@@ -307,3 +307,102 @@ def room_block_remove(block_id):
     remove_block(block, _me())
     flash("Block removed. The room is back on sale.", "success")
     return redirect(url_for("admin.room_blocks"))
+
+
+# ---------- front desk and housekeeping ----------
+
+FRONT_DESK = (ROLE_ADMIN, ROLE_MANAGER, ROLE_RECEPTION)
+
+
+@bp.route("/hotel/reservations")
+@roles_required(*FRONT_DESK)
+def staff_reservations():
+    reservations = db.session.scalars(
+        select(Reservation)
+        .where(Reservation.status.in_((
+            "pending", "confirmed", "checked_in"
+        )))
+        .order_by(Reservation.check_in_date, Reservation.id)
+    ).all()
+    return render_template(
+        "admin/hotel/reservations.html",
+        reservations=reservations,
+    )
+
+
+@bp.route("/hotel/reservations/<int:reservation_id>/<action>", methods=["POST"])
+@roles_required(*FRONT_DESK)
+def staff_reservation_action(reservation_id, action):
+    reservation = db.get_or_404(Reservation, reservation_id)
+    transitions = {
+        "confirm": ("pending", "confirmed"),
+        "check-in": ("confirmed", "checked_in"),
+        "check-out": ("checked_in", "checked_out"),
+    }
+
+    if action not in transitions:
+        abort(404)
+
+    expected, new_status = transitions[action]
+
+    if reservation.status != expected:
+        flash("This reservation cannot be changed to that status.", "danger")
+        return redirect(url_for("admin.staff_reservations"))
+
+    today = date.today()
+
+    if action == "check-in":
+        if not (reservation.check_in_date <= today < reservation.check_out_date):
+            flash("Guest check-in is not allowed outside the stay dates.", "danger")
+            return redirect(url_for("admin.staff_reservations"))
+        if not reservation.room.active or reservation.room.housekeeping_status not in ("clean", "inspected"):
+            flash("Room is not ready for check-in.", "danger")
+            return redirect(url_for("admin.staff_reservations"))
+
+    if action == "check-out":
+        if today < reservation.check_in_date:
+            flash("Cannot check out before the stay begins.", "danger")
+            return redirect(url_for("admin.staff_reservations"))
+
+    try:
+        change_status(reservation, new_status, _me(), commit=False)
+        if action == "check-out":
+            reservation.room.housekeeping_status = "dirty"
+            record("room_marked_dirty", _me(), reservation.room.room_number)
+        db.session.commit()
+        flash("Reservation updated successfully.", "success")
+    except BookingError as error:
+        db.session.rollback()
+        flash(str(error), "danger")
+
+    return redirect(url_for("admin.staff_reservations"))
+
+
+@bp.route("/hotel/housekeeping")
+@roles_required(*FRONT_DESK)
+def housekeeping():
+    rooms = db.session.scalars(
+        select(Room).order_by(Room.room_number)
+    ).all()
+    return render_template(
+        "admin/hotel/housekeeping.html",
+        rooms=rooms,
+        statuses=HOUSEKEEPING_STATUSES,
+    )
+
+
+@bp.route("/hotel/housekeeping/<int:room_id>", methods=["POST"])
+@roles_required(*FRONT_DESK)
+def housekeeping_update(room_id):
+    room = db.get_or_404(Room, room_id)
+    status = request.form.get("status", "")
+
+    if status not in HOUSEKEEPING_STATUSES:
+        flash("Invalid housekeeping status.", "danger")
+        return redirect(url_for("admin.housekeeping"))
+
+    room.housekeeping_status = status
+    record("housekeeping_updated", _me(), room.room_number + ": " + status)
+    db.session.commit()
+    flash("Housekeeping status updated.", "success")
+    return redirect(url_for("admin.housekeeping"))

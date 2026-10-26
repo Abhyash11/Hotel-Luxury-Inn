@@ -4,3 +4,10 @@
   <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.rooms') }}">Rooms</a></li>
   <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.room_blocks') }}">Maintenance blocks</a></li>
 </ul>
+
+<div class="mt-3">
+  <a class="btn btn-outline-primary btn-sm"
+     href="{{ url_for('admin.staff_reservations') }}">Front Desk</a>
+  <a class="btn btn-outline-primary btn-sm"
+     href="{{ url_for('admin.housekeeping') }}">Housekeeping</a>
+</div>

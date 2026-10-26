@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Housekeeping{% endblock %}
+{% block content %}
+<h1>Housekeeping</h1>
+<p><a href="{{ url_for('admin.staff_reservations') }}">Front Desk</a></p>
+<table class="table table-striped">
+  <thead><tr><th>Room</th><th>Status</th><th>Update</th></tr></thead>
+  <tbody>
+  {% for room in rooms %}
+    <tr>
+      <td>{{ room.room_number }}</td>
+      <td>{{ room.housekeeping_status }}</td>
+      <td>
+        <form method="post"
+              action="{{ url_for('admin.housekeeping_update', room_id=room.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="status" class="form-select">
+            {% for status in statuses %}
+              <option value="{{ status }}"
+                {% if room.housekeeping_status == status %}selected{% endif %}>
+                {{ status|capitalize }}
+              </option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-sm btn-primary mt-1">Save</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
