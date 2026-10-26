@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Staff area - {{ business_name }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Staff area</h1>
+<p>Signed in as <strong>{{ current_user.full_name }}</strong> ({{ current_user.role }}).</p>
+<p class="text-muted">Hotel and restaurant tools will appear here in later phases.</p>
+{% endblock %}

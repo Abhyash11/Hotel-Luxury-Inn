@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}My account - {{ business_name }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">My account</h1>
+<dl class="row">
+  <dt class="col-sm-3">Name</dt><dd class="col-sm-9">{{ current_user.full_name }}</dd>
+  <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ current_user.email }}</dd>
+  <dt class="col-sm-3">Role</dt><dd class="col-sm-9">{{ current_user.role }}</dd>
+</dl>
+<p class="text-muted">Your bookings and orders will appear here in later phases.</p>
+{% endblock %}

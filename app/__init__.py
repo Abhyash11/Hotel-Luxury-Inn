@@ -19,20 +19,25 @@ def create_app(config_name=None):
         raise RuntimeError("SECRET_KEY is missing. Add it to your .env file.")
 
     db.init_app(app)
-    migrate.init_app(app, db)
+    migrate.init_app(app, db, render_as_batch=True)
     login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
+    login_manager.login_message = "Please log in to continue."
+    login_manager.login_message_category = "info"
+    login_manager.session_protection = "strong"
     csrf.init_app(app)
     limiter.init_app(app)
 
-    @login_manager.user_loader
-    def load_user(user_id):
-        # Temporary: no User table exists yet. Phase 4 replaces this.
-        return None
-
-    from . import models  # noqa: F401  (so migrations can see the tables)
+    from . import models  # noqa: F401  (registers the tables and user loader)
+    from .admin import bp as admin_bp
+    from .auth import bp as auth_bp
+    from .auth.cli import register_cli
     from .public import bp as public_bp
 
     app.register_blueprint(public_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
+    register_cli(app)
 
     register_error_handlers(app)
     register_security_headers(app, config_name)
@@ -76,4 +81,3 @@ def register_security_headers(app, config_name):
                 "Strict-Transport-Security", "max-age=31536000"
             )
         return response
-
