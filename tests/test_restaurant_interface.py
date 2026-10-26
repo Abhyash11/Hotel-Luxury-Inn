@@ -49,9 +49,15 @@ from app.models.user import ROLE_CUSTOMER, ROLE_RESTAURANT
 
 
 def _login(client, user):
+    from flask_login import login_user
+
+    with client.application.test_request_context("/"):
+        login_user(user)
+
     with client.session_transaction() as session:
         session["_user_id"] = str(user.id)
         session["_fresh"] = True
+        session["_id"] = None
 
 
 def _csrf(client, path):
@@ -145,10 +151,16 @@ def test_restaurant_post_without_csrf_rejected(app, client, make_user):
     staff = make_user(role=ROLE_RESTAURANT)
     _login(client, staff)
 
-    response = client.post(
-        "/admin/restaurant/orders/new",
-        data={"order_type": "takeaway"},
-    )
+    original_csrf = app.config.get("WTF_CSRF_ENABLED", True)
+    app.config["WTF_CSRF_ENABLED"] = True
 
-    assert response.status_code == 400
-    assert RestaurantOrder.query.count() == 0
+    try:
+        response = client.post(
+            "/admin/restaurant/orders/new",
+            data={"order_type": "takeaway"},
+        )
+
+        assert response.status_code == 400
+        assert RestaurantOrder.query.count() == 0
+    finally:
+        app.config["WTF_CSRF_ENABLED"] = original_csrf
