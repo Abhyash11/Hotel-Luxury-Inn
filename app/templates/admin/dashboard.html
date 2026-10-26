@@ -1,15 +1,93 @@
 {% extends "base.html" %}
-{% block title %}Staff area - {{ business_name }}{% endblock %}
+{% block title %}Staff Dashboard - {{ business_name }}{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Staff area</h1>
-<p>Signed in as <strong>{{ current_user.full_name }}</strong> ({{ current_user.role }}).</p>
-{% if current_user.role in ('admin', 'manager') %}
-  <h2 class="h5 mt-4">Hotel setup</h2>
-  <div class="list-group" style="max-width: 420px">
-    <a class="list-group-item list-group-item-action" href="{{ url_for('admin.room_types') }}">Room types and prices</a>
-    <a class="list-group-item list-group-item-action" href="{{ url_for('admin.rooms') }}">Rooms</a>
-    <a class="list-group-item list-group-item-action" href="{{ url_for('admin.room_blocks') }}">Maintenance blocks</a>
+
+<h1 class="h3 mb-2">Staff Dashboard</h1>
+<p class="text-muted">
+  Welcome, {{ current_user.full_name }}.
+  Role: {{ current_user.role.replace('_', ' ').title() }}.
+</p>
+
+{% if current_user.role in ('admin', 'manager', 'receptionist') %}
+<h2 class="h5 mt-4">Hotel Overview ? {{ today }}</h2>
+<div class="row g-3 mb-3">
+  {% for label, key in [
+    ('Today?s Arrivals', 'arrivals'),
+    ('Today?s Departures', 'departures'),
+    ('Pending Reservations', 'pending_reservations'),
+    ('Rooms Needing Cleaning', 'rooms_needing_cleaning')
+  ] %}
+  <div class="col-md-3 col-sm-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small">{{ label }}</div>
+        <div class="fs-3 fw-bold">{{ stats[key] }}</div>
+      </div>
+    </div>
   </div>
+  {% endfor %}
+</div>
+<p>
+  <a class="btn btn-outline-primary btn-sm"
+     href="{{ url_for('admin.staff_reservations') }}">Manage Reservations</a>
+  <a class="btn btn-outline-primary btn-sm"
+     href="{{ url_for('admin.housekeeping') }}">Housekeeping</a>
+</p>
 {% endif %}
-<p class="text-muted mt-4">Reservations, restaurant tools and reports will appear here in later phases.</p>
+
+{% if current_user.role in ('admin', 'manager', 'restaurant_staff', 'kitchen_staff') %}
+<h2 class="h5 mt-4">Restaurant Overview</h2>
+<div class="row g-3 mb-3">
+  {% for label, key in [
+    ('Open Orders', 'open_orders'),
+    ('In Kitchen', 'kitchen_orders'),
+    ('Ready to Serve', 'ready_orders'),
+    ('Served, Unpaid', 'unpaid_served_orders')
+  ] %}
+  <div class="col-md-3 col-sm-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted small">{{ label }}</div>
+        <div class="fs-3 fw-bold">{{ stats[key] }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<p>
+  <a class="btn btn-outline-primary btn-sm"
+     href="{{ url_for('admin.restaurant_orders') }}">Restaurant Orders</a>
+  {% if current_user.role in ('admin', 'manager', 'restaurant_staff') %}
+  <a class="btn btn-primary btn-sm"
+     href="{{ url_for('admin.restaurant_order_new') }}">New Order</a>
+  {% endif %}
+</p>
+{% endif %}
+
+{% if current_user.role in ('admin', 'manager') %}
+<h2 class="h5 mt-4">Management Overview</h2>
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="text-muted small">Recorded Restaurant Cash Collections ? All Time</div>
+    <div class="fs-3 fw-bold">
+      NPR {{ '%.2f'|format(stats['cash_collected_cents'] / 100) }}
+    </div>
+    <div class="small text-muted">
+      Only completed cash payment records are included.
+      eSewa and Khalti demonstrations are excluded.
+    </div>
+  </div>
+</div>
+
+<h2 class="h5 mt-4">Hotel Setup</h2>
+<div class="list-group mb-4" style="max-width: 480px">
+  <a class="list-group-item list-group-item-action"
+     href="{{ url_for('admin.room_types') }}">Room Types and Prices</a>
+  <a class="list-group-item list-group-item-action"
+     href="{{ url_for('admin.rooms') }}">Rooms</a>
+  <a class="list-group-item list-group-item-action"
+     href="{{ url_for('admin.room_blocks') }}">Maintenance Blocks</a>
+</div>
+{% endif %}
+
 {% endblock %}
