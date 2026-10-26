@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="container py-4">
+  <h1>Create Restaurant Order</h1>
+  <p><a href="{{ url_for('admin.restaurant_orders') }}">Back to orders</a></p>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <p>
+      <label for="order_type">Order type</label>
+      <select id="order_type" name="order_type" required>
+        <option value="dine_in">Dine-in</option>
+        <option value="takeaway">Takeaway</option>
+      </select>
+    </p>
+
+    <p>
+      <label for="table_id">Table (required for dine-in)</label>
+      <select id="table_id" name="table_id">
+        <option value="">No table</option>
+        {% for table in tables %}
+          <option value="{{ table.id }}">{{ table.table_number }} ({{ table.capacity }} seats)</option>
+        {% endfor %}
+      </select>
+    </p>
+
+    <p>
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes"></textarea>
+    </p>
+
+    <button class="btn btn-primary" type="submit">Create Order</button>
+  </form>
+</section>
+{% endblock %}

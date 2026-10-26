@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="container py-4">
+  <h1>Restaurant Order #{{ order.id }}</h1>
+  <p><a href="{{ url_for('admin.restaurant_orders') }}">Back to orders</a></p>
+
+  <p><strong>Type:</strong> {{ order.order_type.replace('_', ' ').title() }}</p>
+  <p><strong>Table:</strong> {{ order.table.table_number if order.table else 'Takeaway' }}</p>
+  <p><strong>Status:</strong> {{ order.status.title() }}</p>
+  {% if order.notes %}<p><strong>Notes:</strong> {{ order.notes }}</p>{% endif %}
+
+  <h2>Ordered Items</h2>
+  <table class="table">
+    <thead>
+      <tr><th>Item</th><th>Quantity</th><th>Unit NPR</th><th>Total NPR</th></tr>
+    </thead>
+    <tbody>
+      {% for item in order.items %}
+      <tr>
+        <td>{{ item.item_name }}</td>
+        <td>{{ item.quantity }}</td>
+        <td>{{ '%.2f'|format(item.unit_price_cents / 100) }}</td>
+        <td>{{ '%.2f'|format(item.line_total_cents / 100) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">No items added yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Total: NPR {{ '%.2f'|format(order.total_cents / 100) }}</h2>
+
+  {% if can_manage and order.status == 'open' %}
+  <h2>Add Food or Drink</h2>
+  <form method="post" action="{{ url_for('admin.restaurant_order_add_item', order_id=order.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="menu_item_id">Menu item</label>
+    <select id="menu_item_id" name="menu_item_id" required>
+      {% for item in menu_items %}
+      <option value="{{ item.id }}">{{ item.name }} ? NPR {{ '%.2f'|format(item.price_cents / 100) }}</option>
+      {% endfor %}
+    </select>
+    <label for="quantity">Quantity</label>
+    <input id="quantity" type="number" name="quantity" min="1" value="1" required>
+    <button type="submit">Add Item</button>
+  </form>
+  {% endif %}
+
+  {% set role = current_user.role %}
+  {% set actions = {
+    'open': ['submitted', 'cancelled'],
+    'submitted': ['preparing', 'cancelled'],
+    'preparing': ['ready', 'cancelled'],
+    'ready': ['served', 'cancelled']
+  } %}
+  {% set allowed = {
+    'admin': ['submitted', 'preparing', 'ready', 'served', 'cancelled'],
+    'manager': ['submitted', 'preparing', 'ready', 'served', 'cancelled'],
+    'restaurant_staff': ['submitted', 'served', 'cancelled'],
+    'kitchen_staff': ['preparing', 'ready']
+  } %}
+
+  {% if can_kitchen %}
+  <h2>Order Actions</h2>
+  {% for status in actions.get(order.status, []) %}
+    {% if status in allowed.get(role, []) %}
+    <form method="post" action="{{ url_for('admin.restaurant_order_status', order_id=order.id) }}" style="display:inline-block">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="status" value="{{ status }}">
+      <button type="submit">{{ status.title() }}</button>
+    </form>
+    {% endif %}
+  {% endfor %}
+  {% endif %}
+</section>
+{% endblock %}
