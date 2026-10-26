@@ -9,3 +9,5 @@ from .hotel import (  # noqa: F401
     RoomType,
 )
 from .user import User  # noqa: F401
+
+from .restaurant import MenuCategory, RestaurantTable  # noqa: F401
