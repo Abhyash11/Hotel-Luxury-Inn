@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Staff Activity History{% endblock %}
+{% block content %}
+<h1>Staff Activity History</h1>
+<p>Recorded events only. Times shown in Nepal Standard Time (UTC+05:45). Earlier events may not have a dedicated event timestamp.</p>
+<table class="table table-striped table-responsive">
+<thead><tr><th>Time (NPT)</th><th>Staff member</th><th>Action</th><th>Detail</th></tr></thead>
+<tbody>
+{% for entry, staff_name in entries.items %}
+<tr><td>{{ entry.created_at | nepal_time }}</td><td>{{ staff_name or 'Unknown / removed' }}</td><td>{{ entry.action }}</td><td>{{ entry.detail or '—' }}</td></tr>
+{% else %}<tr><td colspan="4">No activity recorded.</td></tr>{% endfor %}
+</tbody></table>
+<nav aria-label="Activity pages">
+{% if entries.has_prev %}<a class="btn btn-outline-secondary" href="{{ url_for('admin.activity_history', page=entries.prev_num) }}">Previous</a>{% endif %}
+<span>Page {{ entries.page }} of {{ entries.pages or 1 }}</span>
+{% if entries.has_next %}<a class="btn btn-outline-secondary" href="{{ url_for('admin.activity_history', page=entries.next_num) }}">Next</a>{% endif %}
+</nav>
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Rooms & Booking - {{ business_name }}{% endblock %}
+{% block content %}
+
+<header class="hli-rooms-heading">
+  <div class="hli-section-kicker">HOTEL LUXURY INN</div>
+  <h1>Rooms &amp; Reservations</h1>
+  <p>Find the right room for your stay in Kathmandu.</p>
+</header>
+
+<section class="hli-booking-wrap hli-booking-wrap-rooms">
+  <form method="get" action="{{ url_for('public.search_rooms') }}"
+        class="hli-booking-bar">
+    <div>
+      <label for="check-in">CHECK-IN</label>
+      <input id="check-in" type="date" name="check_in"
+             min="{{ today }}" value="{{ check_in }}" required>
+    </div>
+    <div>
+      <label for="check-out">CHECK-OUT</label>
+      <input id="check-out" type="date" name="check_out"
+             min="{{ today }}" value="{{ check_out }}" required>
+    </div>
+    <div>
+      <label for="adults">ADULTS</label>
+      <input id="adults" type="number" name="adults"
+             min="1" value="{{ adults }}" required>
+    </div>
+    <div>
+      <label for="children">CHILDREN</label>
+      <input id="children" type="number" name="children"
+             min="0" value="{{ children }}" required>
+    </div>
+    <button type="submit">CHECK AVAILABILITY</button>
+  </form>
+</section>
+
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+{% if check_in and check_out and not error %}
+  {% if results %}
+    <div class="hli-results-heading">
+      <h2>Available Accommodation</h2>
+      <p>Choose a room and complete your reservation request.</p>
+    </div>
+
+    {% for item in results %}
+    {% set photos = room_photos.get(item.room_type.id, []) %}
+
+    <article class="hli-room-card">
+      <div class="hli-room-gallery">
+        {% if photos %}
+          <img
+            src="{{ url_for('admin.hotel_photo_image', photo_id=photos[0].id) }}"
+            alt="{{ photos[0].caption or item.room_type.name }}"
+            loading="lazy">
+          {% if photos|length > 1 %}
+          <div class="hli-room-thumbnails">
+            {% for photo in photos[1:4] %}
+            <a href="{{ url_for('admin.hotel_photo_image', photo_id=photo.id) }}"
+               target="_blank" rel="noopener"
+               aria-label="View photo of {{ item.room_type.name }}">
+              <img
+                src="{{ url_for('admin.hotel_photo_image', photo_id=photo.id) }}"
+                alt="{{ photo.caption or item.room_type.name }}"
+                loading="lazy">
+            </a>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% else %}
+          <div class="hli-room-placeholder">
+            <span>{{ item.room_type.name }}</span>
+            <small>Room photos coming soon</small>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="hli-room-info">
+        <div class="hli-section-kicker">YOUR ACCOMMODATION</div>
+        <h3>{{ item.room_type.name }}</h3>
+        <p>{{ item.room_type.description or "Comfortable hotel room" }}</p>
+
+        <p class="hli-availability">
+          {{ item.rooms_left }} room(s) available
+        </p>
+
+        <div class="hli-room-price">
+          <strong>NPR {{ "%.2f"|format(item.total_cents / 100) }}</strong>
+          <span>Total for {{ item.nights }} night(s)</span>
+        </div>
+
+        <form method="post"
+              action="{{ url_for('public.book_room', type_id=item.room_type.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="check_in" value="{{ check_in }}">
+          <input type="hidden" name="check_out" value="{{ check_out }}">
+          <input type="hidden" name="adults" value="{{ adults }}">
+          <input type="hidden" name="children" value="{{ children }}">
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-6">
+              <input class="form-control" name="guest_name"
+                     placeholder="Full name" maxlength="120"
+                     aria-label="Full name" required>
+            </div>
+            <div class="col-md-6">
+              <input class="form-control" type="email" name="guest_email"
+                     placeholder="Email address" maxlength="254"
+                     aria-label="Email address" required>
+            </div>
+            <div class="col-md-6">
+              <input class="form-control" name="guest_phone"
+                     placeholder="Phone (optional)" maxlength="30"
+                     aria-label="Phone number">
+            </div>
+            <div class="col-md-6">
+              <input class="form-control" name="special_requests"
+                     placeholder="Special requests (optional)"
+                     aria-label="Special requests">
+            </div>
+          </div>
+
+          <button type="submit" class="hli-dark-button hli-submit">
+            REQUEST RESERVATION
+          </button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  {% else %}
+    <div class="hli-empty">
+      <h2>No rooms available</h2>
+      <p>Try different dates or guest numbers.</p>
+    </div>
+  {% endif %}
+{% else %}
+  <div class="hli-empty">
+    <h2>Find your perfect stay</h2>
+    <p>Select your dates above to see available rooms and prices.</p>
+  </div>
+{% endif %}
+
+{% endblock %}

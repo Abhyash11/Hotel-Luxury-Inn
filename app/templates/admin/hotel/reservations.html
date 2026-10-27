@@ -7,7 +7,7 @@
 <table class="table table-striped">
   <thead>
     <tr><th>Reference</th><th>Guest</th><th>Room</th>
-        <th>Check-in</th><th>Check-out</th><th>Status</th><th>Action</th></tr>
+        <th>Scheduled check-in</th><th>Scheduled check-out</th><th>Actual check-in (NPT)</th><th>Actual checkout (NPT)</th><th>Status</th><th>Action</th></tr>
   </thead>
   <tbody>
   {% for r in reservations %}
@@ -17,6 +17,8 @@
       <td>{{ r.room.room_number }}</td>
       <td>{{ r.check_in_date }}</td>
       <td>{{ r.check_out_date }}</td>
+      <td>{{ r.actual_check_in_at | nepal_time }}</td>
+      <td>{{ r.actual_check_out_at | nepal_time }}</td>
       <td>{{ r.status }}</td>
       <td>
         {% if r.status == "pending" %}
@@ -38,7 +40,7 @@
       </td>
     </tr>
   {% else %}
-    <tr><td colspan="7">No active reservations.</td></tr>
+    <tr><td colspan="9">No active reservations.</td></tr>
   {% endfor %}
   </tbody>
 </table>

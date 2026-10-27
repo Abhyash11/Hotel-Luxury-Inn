@@ -128,6 +128,8 @@ class Reservation(TimestampMixin, db.Model):
     status = db.Column(db.String(20), nullable=False, default="pending", index=True)
     total_cents = db.Column(db.Integer, nullable=False)
     expires_at = db.Column(db.DateTime(timezone=True))
+    actual_check_in_at = db.Column(db.DateTime(timezone=True))
+    actual_check_out_at = db.Column(db.DateTime(timezone=True))
     cancelled_at = db.Column(db.DateTime(timezone=True))
     cancel_reason = db.Column(db.String(255))
 

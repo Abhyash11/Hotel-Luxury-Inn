@@ -12,6 +12,7 @@ from ..extensions import db
 from ..models.hotel import RatePeriod, Room, RoomBlock, RoomNight, RoomType, Reservation, HOUSEKEEPING_STATUSES
 from ..models.user import ROLE_ADMIN, ROLE_MANAGER, ROLE_RECEPTION
 from ..services.audit import record
+from ..models.base import utcnow
 from ..services.hotel import BookingError, block_room, remove_block, change_status
 
 MANAGE = (ROLE_ADMIN, ROLE_MANAGER)
@@ -370,6 +371,10 @@ def staff_reservation_action(reservation_id, action):
 
     try:
         change_status(reservation, new_status, _me(), commit=False)
+        if action == "check-in":
+            reservation.actual_check_in_at = utcnow()
+        elif action == "check-out":
+            reservation.actual_check_out_at = utcnow()
         if action == "check-out":
             reservation.room.housekeeping_status = "dirty"
             record("room_marked_dirty", _me(), reservation.room.room_number)
@@ -410,3 +415,15 @@ def housekeeping_update(room_id):
     db.session.commit()
     flash("Housekeeping status updated.", "success")
     return redirect(url_for("admin.housekeeping"))
+
+
+@bp.app_template_filter("nepal_time")
+def nepal_time(value):
+    """Show stored UTC timestamps in Nepal Standard Time, never guess missing events."""
+    if value is None:
+        return "Not recorded"
+    from datetime import timezone, timedelta
+    nepal = timezone(timedelta(hours=5, minutes=45))
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(nepal).strftime("%d %b %Y, %I:%M:%S %p NPT")
