@@ -37,3 +37,27 @@ def test_production_rejects_short_secret(monkeypatch):
 
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
         create_app("production")
+
+
+def test_production_uses_current_database_url(monkeypatch):
+    from sqlalchemy.engine import make_url
+
+    database_url = (
+        "postgresql://test:test@localhost:5432/hotel_consistency_test"
+    )
+
+    monkeypatch.setenv("DATABASE_URL", database_url)
+    monkeypatch.setattr(
+        ProductionConfig,
+        "SECRET_KEY",
+        "a-long-random-looking-key-for-testing-only-123456789",
+    )
+
+    app = create_app("production")
+
+    configured_url = make_url(
+        app.config["SQLALCHEMY_DATABASE_URI"]
+    )
+
+    assert configured_url == make_url(database_url)
+    assert app.config["SESSION_COOKIE_SECURE"] is True

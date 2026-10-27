@@ -15,6 +15,11 @@ def create_app(config_name=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_by_name[config_name])
 
+    if config_name != "testing":
+        from .config import _database_url
+
+        app.config["SQLALCHEMY_DATABASE_URI"] = _database_url()
+
     if config_name == "production":
         secret = app.config.get("SECRET_KEY")
         database_url = os.environ.get("DATABASE_URL", "").strip()
