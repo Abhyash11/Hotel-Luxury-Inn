@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Combined Guest Bill {{ reservation.reference }}{% endblock %}
+{% block content %}
+<div class="d-print-none mb-3"><button class="btn btn-primary" onclick="window.print()">Print Bill</button></div>
+<h1>{{ business_name }}</h1><p>{{ hotel_address }}<br>Combined guest bill · {{ reservation.reference }}</p>
+<p><strong>Guest:</strong> {{ reservation.guest_name }}<br><strong>Room:</strong> {{ reservation.room.room_number }}<br><strong>Stay:</strong> {{ reservation.check_in_date }} to {{ reservation.check_out_date }}</p>
+<table class="table"><thead><tr><th>Description</th><th class="text-end">NPR</th></tr></thead><tbody>
+<tr><td>Accommodation</td><td class="text-end">{{ '%.2f'|format(account.room_total / 100) }}</td></tr>
+{% for charge in account.charges %}<tr><td>Room service · Order #{{ charge.order_id }}</td><td class="text-end">{{ '%.2f'|format(charge.amount_cents / 100) }}</td></tr>{% endfor %}
+<tr><th>Total charges</th><th class="text-end">{{ '%.2f'|format(account.total / 100) }}</th></tr>
+<tr><th>Payments received</th><th class="text-end">{{ '%.2f'|format(account.paid / 100) }}</th></tr>
+<tr><th>Balance due</th><th class="text-end">{{ '%.2f'|format(account.balance / 100) }}</th></tr>
+</tbody></table>
+<h2>Payments</h2><table class="table table-sm"><thead><tr><th>Date</th><th>Method</th><th>Reference</th><th class="text-end">NPR</th></tr></thead><tbody>
+{% for payment in account.payments %}<tr><td>{{ payment.created_at }}</td><td>{{ payment.method|replace('_',' ') }}</td><td>{{ payment.reference or '—' }}</td><td class="text-end">{{ '%.2f'|format(payment.amount_cents / 100) }}</td></tr>{% endfor %}
+</tbody></table><p class="small">Amounts shown are recorded guest-account transactions. Verify any payments received outside this system before collecting a balance.</p>
+{% endblock %}

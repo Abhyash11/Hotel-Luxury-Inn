@@ -5,7 +5,10 @@
   <p><a href="{{ url_for('admin.restaurant_orders') }}">Back to orders</a></p>
 
   <p><strong>Type:</strong> {{ order.order_type.replace('_', ' ').title() }}</p>
-  <p><strong>Table:</strong> {{ order.table.table_number if order.table else 'Takeaway' }}</p>
+  <p><strong>Table:</strong> {{ order.table.table_number if order.table else ('Room service' if order.order_type == 'room_service' else 'Takeaway') }}</p>
+  {% if order.reservation %}
+  <p><strong>Guest room:</strong> {{ order.reservation.room.room_number }} (reservation {{ order.reservation.reference }})</p>
+  {% endif %}
   <p><strong>Status:</strong> {{ order.status.title() }}</p>
   {% if order.notes %}<p><strong>Notes:</strong> {{ order.notes }}</p>{% endif %}
 

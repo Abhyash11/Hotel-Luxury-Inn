@@ -52,6 +52,9 @@ def create_app(config_name=None):
 
         return {
             "business_name": app.config["BUSINESS_NAME"],
+            "hotel_phone": "9811028935",
+            "hotel_address": "Airport, Kathmandu, Nepal",
+            "hotel_email": "hotel@luxuryinn.np",
             "supported_currencies": SUPPORTED_CURRENCIES,
             "display_currency": selected,
         }

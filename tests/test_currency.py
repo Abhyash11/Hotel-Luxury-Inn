@@ -1,9 +1,5 @@
-﻿from app import create_app
+def test_default_currency(client):
 
-
-def test_default_currency():
-    app = create_app("testing")
-    client = app.test_client()
 
     response = client.get("/")
 
@@ -11,9 +7,8 @@ def test_default_currency():
     assert 'value="NPR" selected' in response.get_data(as_text=True)
 
 
-def test_supported_currency_selection():
-    app = create_app("testing")
-    client = app.test_client()
+def test_supported_currency_selection(client):
+
 
     for code in ("NPR", "USD", "EUR", "GBP", "INR", "DKK"):
         response = client.post("/currency", data={"currency": code})
@@ -28,9 +23,8 @@ def test_supported_currency_selection():
         assert f'value="{code}" selected' in homepage.get_data(as_text=True)
 
 
-def test_invalid_currency_rejected():
-    app = create_app("testing")
-    client = app.test_client()
+def test_invalid_currency_rejected(client):
+
 
     response = client.post("/currency", data={"currency": "XYZ"})
 
@@ -40,9 +34,8 @@ def test_invalid_currency_rejected():
         assert "display_currency" not in session
 
 
-def test_currency_preference_persists():
-    app = create_app("testing")
-    client = app.test_client()
+def test_currency_preference_persists(client):
+
 
     client.post("/currency", data={"currency": "EUR"})
 

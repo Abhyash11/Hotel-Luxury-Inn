@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ room_type.name }} - {{ business_name }}{% endblock %}
+{% block content %}
+<section class="container py-4">
+  <p><a href="{{ url_for('public.search_rooms') }}">&larr; All rooms</a></p>
+  <div class="hli-section-kicker">HOTEL LUXURY INN</div>
+  <h1>{{ room_type.name }}</h1>
+  <p>{{ room_type.description or 'Comfortable hotel accommodation' }}</p>
+  <h2>Room Photos</h2>
+  {% if photos %}
+  <div class="row g-3 mb-4">
+    {% for photo in photos %}
+    <div class="col-md-6 col-lg-4">
+      <a href="{{ url_for('admin.hotel_photo_image', photo_id=photo.id) }}" target="_blank" rel="noopener">
+        <img class="img-fluid rounded" src="{{ url_for('admin.hotel_photo_image', photo_id=photo.id) }}" alt="{{ photo.caption or room_type.name }}" loading="lazy">
+      </a>
+      {% if photo.caption %}<p>{{ photo.caption }}</p>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p>Photos coming soon.</p>{% endif %}
+  <h2>Room Rate</h2>
+  <p>Base rate: NPR {{ '%.2f'|format(room_type.base_rate_cents / 100) }} per night. The final price depends on your stay dates.</p>
+  <h2>Check Availability</h2>
+  <form method="get" action="{{ url_for('public.search_rooms') }}" class="row g-3 mb-4">
+    <div class="col-md-3"><label class="form-label" for="ci">Check-in</label><input class="form-control" id="ci" name="check_in" type="date" min="{{ today }}" required></div>
+    <div class="col-md-3"><label class="form-label" for="co">Check-out</label><input class="form-control" id="co" name="check_out" type="date" min="{{ today }}" required></div>
+    <div class="col-md-2"><label class="form-label" for="ad">Adults</label><input class="form-control" id="ad" name="adults" type="number" min="1" value="2" required></div>
+    <div class="col-md-2"><label class="form-label" for="ch">Children</label><input class="form-control" id="ch" name="children" type="number" min="0" value="0" required></div>
+    <div class="col-md-2 d-flex align-items-end"><button class="btn btn-dark" type="submit">CHECK</button></div>
+  </form>
+  <p class="text-muted">After checking availability, choose this room type in the results to request a reservation. Individual room numbers are assigned by the hotel.</p>
+</section>
+{% endblock %}

@@ -88,7 +88,7 @@ class MenuItem(TimestampMixin, db.Model):
 
 
 class RestaurantOrder(TimestampMixin, db.Model):
-    """A dine-in or takeaway restaurant order."""
+    """A dine-in, takeaway, or room-service restaurant order."""
 
     __tablename__ = "restaurant_orders"
 
@@ -107,6 +107,8 @@ class RestaurantOrder(TimestampMixin, db.Model):
         nullable=True,
         index=True,
     )
+    reservation_id = db.Column(db.Integer, db.ForeignKey("reservations.id"), nullable=True, index=True)
+    reservation = db.relationship("Reservation")
     created_by_id = db.Column(
         db.Integer,
         db.ForeignKey("users.id"),
@@ -130,7 +132,7 @@ class RestaurantOrder(TimestampMixin, db.Model):
 
     __table_args__ = (
         db.CheckConstraint(
-            "order_type IN ('dine_in', 'takeaway')",
+            "order_type IN ('dine_in', 'takeaway', 'room_service')",
             name="ck_restaurant_orders_type",
         ),
         db.CheckConstraint(
@@ -140,7 +142,7 @@ class RestaurantOrder(TimestampMixin, db.Model):
         ),
         db.CheckConstraint(
             "(order_type = 'dine_in' AND table_id IS NOT NULL) OR "
-            "(order_type = 'takeaway' AND table_id IS NULL)",
+            "(order_type IN ('takeaway', 'room_service') AND table_id IS NULL)",
             name="ck_restaurant_orders_table",
         ),
         db.CheckConstraint(
@@ -189,3 +191,16 @@ class RestaurantOrderItem(TimestampMixin, db.Model):
             name="ck_restaurant_order_items_total",
         ),
     )
+
+
+class RestaurantRoomCharge(TimestampMixin, db.Model):
+    """One posted restaurant charge on a guest reservation, not a room-rate payment."""
+    __tablename__ = "restaurant_room_charges"
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("restaurant_orders.id"), nullable=False, unique=True)
+    reservation_id = db.Column(db.Integer, db.ForeignKey("reservations.id"), nullable=False, index=True)
+    amount_cents = db.Column(db.Integer, nullable=False)
+    posted_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    order = db.relationship("RestaurantOrder", backref=db.backref("room_charge", uselist=False))
+    reservation = db.relationship("Reservation")
+    __table_args__ = (db.CheckConstraint("amount_cents >= 0", name="ck_room_charge_amount"),)

@@ -1,7 +1,88 @@
 {% extends "base.html" %}
+{% block title %}Welcome - {{ business_name }}{% endblock %}
 {% block content %}
-<div class="text-center py-5">
-  <h1 class="display-5">Welcome to {{ business_name }}</h1>
-  <p class="lead text-muted">Rooms and restaurant ordering are coming soon.</p>
-</div>
+
+<section class="hli-hero"
+  {% if homepage_photo %}
+  style="--hli-hero-photo: url('{{ url_for('admin.hotel_photo_image', photo_id=homepage_photo.id) }}')"
+  {% endif %}>
+  <div class="hli-hero-inner">
+    <div class="hli-kicker">KATHMANDU ? NEPAL</div>
+    <h1>Welcome to<br>{{ business_name }}</h1>
+    <p>Comfort, care and a warm welcome in Kathmandu.</p>
+    <a href="{{ url_for('public.search_rooms') }}" class="hli-gold-button">
+      EXPLORE OUR ROOMS
+    </a>
+  </div>
+</section>
+
+<section class="hli-booking-wrap" aria-label="Check room availability">
+  <form method="get" action="{{ url_for('public.search_rooms') }}"
+        class="hli-booking-bar">
+    <div>
+      <label for="home-check-in">CHECK-IN</label>
+      <input id="home-check-in" type="date" name="check_in"
+             min="{{ today }}" required>
+    </div>
+    <div>
+      <label for="home-check-out">CHECK-OUT</label>
+      <input id="home-check-out" type="date" name="check_out"
+             min="{{ today }}" required>
+    </div>
+    <div>
+      <label for="home-adults">ADULTS</label>
+      <input id="home-adults" type="number" name="adults"
+             value="2" min="1" required>
+    </div>
+    <div>
+      <label for="home-children">CHILDREN</label>
+      <input id="home-children" type="number" name="children"
+             value="0" min="0" required>
+    </div>
+    <button type="submit">CHECK AVAILABILITY</button>
+  </form>
+</section>
+
+<section class="hli-intro">
+  <div>
+    <div class="hli-section-kicker">WELCOME TO KATHMANDU</div>
+    <h2>A comfortable place to call home during your stay.</h2>
+    <p>
+      Discover accommodation at Hotel Luxury Inn.
+      Browse our rooms, check availability for your travel dates
+      and request a reservation online.
+    </p>
+    <a href="{{ url_for('public.search_rooms') }}" class="hli-dark-button">
+      VIEW ACCOMMODATION
+    </a>
+  </div>
+  <div class="hli-intro-visual">
+    {% if homepage_photo %}
+      <img src="{{ url_for('admin.hotel_photo_image', photo_id=homepage_photo.id) }}"
+           alt="{{ homepage_photo.caption or 'Hotel Luxury Inn' }}"
+           loading="lazy">
+    {% else %}
+      <div class="hli-photo-placeholder">
+        <span>HOTEL LUXURY INN</span>
+        <small>Your hotel photograph will appear here</small>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="hli-contact">
+  <div>
+    <div class="hli-section-kicker">CONTACT US</div>
+    <h2>Plan your stay with us</h2>
+    <p>{{ hotel_address }}</p>
+  </div>
+  <div class="hli-contact-details">
+    <a href="tel:{{ hotel_phone }}">{{ hotel_phone }}</a>
+    <a href="mailto:{{ hotel_email }}">{{ hotel_email }}</a>
+    <a href="{{ url_for('public.search_rooms') }}" class="hli-dark-button">
+      MAKE A RESERVATION
+    </a>
+  </div>
+</section>
+
 {% endblock %}

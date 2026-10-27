@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+  <h1>Restaurant Setup</h1>
+  <p>Manage dining tables, food categories and menu prices in NPR.</p>
+  <p><a href="{{ url_for('admin.restaurant_order_new') }}">Create Restaurant Order</a></p>
+  <div class="row g-4">
+    <div class="col-md-4"><h2 class="h5">Add Dining Table</h2>
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="table">
+        <label class="form-label">Table number<input class="form-control" name="table_number" maxlength="20" required></label>
+        <label class="form-label">Seats<input class="form-control" type="number" name="capacity" min="1" max="100" value="2" required></label>
+        <button class="btn btn-primary">Add Table</button></form>
+      <ul class="mt-3">{% for table in tables %}<li>Table {{ table.table_number }} ({{ table.capacity }} seats)</li>{% endfor %}</ul>
+    </div>
+    <div class="col-md-4"><h2 class="h5">Add Menu Category</h2>
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="category">
+        <label class="form-label">Category name<input class="form-control" name="name" maxlength="80" placeholder="e.g. Breakfast" required></label>
+        <button class="btn btn-primary">Add Category</button></form>
+      <ul class="mt-3">{% for category in categories %}<li>{{ category.name }}</li>{% endfor %}</ul>
+    </div>
+    <div class="col-md-4"><h2 class="h5">Add Food or Drink</h2>
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="item">
+        <label class="form-label">Category<select class="form-select" name="category_id" required>{% for category in categories if category.active %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}</select></label>
+        <label class="form-label">Item name<input class="form-control" name="name" maxlength="120" required></label>
+        <label class="form-label">Price (NPR)<input class="form-control" type="number" name="price" min="0" max="1000000" step="0.01" required></label>
+        <button class="btn btn-primary" {% if not categories %}disabled{% endif %}>Add Item</button></form>
+      <ul class="mt-3">{% for item in items %}<li>{{ item.name }} ??? NPR {{ '%.2f'|format(item.price_cents / 100) }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

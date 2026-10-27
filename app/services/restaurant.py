@@ -21,8 +21,8 @@ TRANSITIONS = {
 }
 
 
-def create_order(*, order_type, created_by_id, table_id=None, notes=None):
-    if order_type not in ("dine_in", "takeaway"):
+def create_order(*, order_type, created_by_id, table_id=None, notes=None, reservation_id=None):
+    if order_type not in ("dine_in", "takeaway", "room_service"):
         raise RestaurantOrderError("Invalid order type.")
 
     if order_type == "dine_in":
@@ -30,11 +30,20 @@ def create_order(*, order_type, created_by_id, table_id=None, notes=None):
         if table is None or not table.active:
             raise RestaurantOrderError("An active table is required.")
     elif table_id is not None:
-        raise RestaurantOrderError("Takeaway orders cannot have a table.")
+        raise RestaurantOrderError("Only dine-in orders may have a table.")
+
+    if order_type == "room_service":
+        from ..models.hotel import Reservation
+        reservation = db.session.get(Reservation, reservation_id) if reservation_id else None
+        if reservation is None or reservation.status != "checked_in" or reservation.room_id is None:
+            raise RestaurantOrderError("Select a currently checked-in guest room.")
+    elif reservation_id is not None:
+        raise RestaurantOrderError("Only room-service orders can have a reservation.")
 
     order = RestaurantOrder(
         order_type=order_type,
         table_id=table_id,
+        reservation_id=reservation_id,
         created_by_id=created_by_id,
         notes=notes,
         status="open",

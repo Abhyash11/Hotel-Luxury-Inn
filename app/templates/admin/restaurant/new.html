@@ -12,6 +12,7 @@
       <select id="order_type" name="order_type" required>
         <option value="dine_in">Dine-in</option>
         <option value="takeaway">Takeaway</option>
+        <option value="room_service">Room Service</option>
       </select>
     </p>
 
@@ -25,6 +26,15 @@
       </select>
     </p>
 
+    <p id="room_service_field">
+      <label for="reservation_id">Occupied room (room service only)</label>
+      <select id="reservation_id" name="reservation_id">
+        <option value="">Select an occupied room</option>
+        {% for reservation in occupied %}
+        <option value="{{ reservation.id }}">Room {{ reservation.room.room_number }} ??? {{ reservation.reference }}</option>
+        {% endfor %}
+      </select>
+    </p>
     <p>
       <label for="notes">Notes</label>
       <textarea id="notes" name="notes"></textarea>
@@ -32,5 +42,21 @@
 
     <button class="btn btn-primary" type="submit">Create Order</button>
   </form>
+  <script>
+  (function () {
+    const type = document.getElementById('order_type');
+    const table = document.getElementById('table_id');
+    const room = document.getElementById('reservation_id');
+    const roomField = document.getElementById('room_service_field');
+    function update() {
+      const dineIn = type.value === 'dine_in';
+      const roomService = type.value === 'room_service';
+      table.disabled = !dineIn; table.required = dineIn;
+      room.disabled = !roomService; room.required = roomService;
+      roomField.hidden = !roomService;
+    }
+    type.addEventListener('change', update); update();
+  })();
+  </script>
 </section>
 {% endblock %}

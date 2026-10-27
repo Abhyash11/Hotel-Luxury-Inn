@@ -120,18 +120,55 @@ def test_early_check_in_is_rejected(app, make_user):
 
 
 def test_check_out_marks_room_dirty(app, make_user):
+    from app.services.guest_account import record_guest_payment
+
     client = login_as(app, make_user, ROLE_RECEPTION)
     reservation, room = make_booking(status="confirmed")
-    check_in_response = action(client, reservation, "check-in")
-    assert check_in_response.status_code == 302
-    db.session.refresh(reservation)
-    assert reservation.status == "checked_in"
-    response = action(client, reservation, "check-out")
+
+    response = action(client, reservation, "check-in")
     assert response.status_code == 302
     db.session.refresh(reservation)
+    assert reservation.status == "checked_in"
+
+    receptionist = make_user(
+        email="checkout-payment@frontdesk.test",
+        role=ROLE_RECEPTION,
+    )
+
+    record_guest_payment(
+        reservation,
+        amount_cents=reservation.total_cents,
+        method="cash",
+        received_by_id=receptionist.id,
+    )
+
+    response = action(client, reservation, "check-out")
+    assert response.status_code == 302
+
+    db.session.refresh(reservation)
     db.session.refresh(room)
+
     assert reservation.status == "checked_out"
     assert room.housekeeping_status == "dirty"
+
+
+def test_unpaid_guest_cannot_check_out(app, make_user):
+    client = login_as(app, make_user, ROLE_RECEPTION)
+    reservation, room = make_booking(status="confirmed")
+
+    action(client, reservation, "check-in")
+    db.session.refresh(reservation)
+    assert reservation.status == "checked_in"
+
+    response = action(client, reservation, "check-out")
+    assert response.status_code == 302
+
+    db.session.refresh(reservation)
+    db.session.refresh(room)
+
+    assert reservation.status == "checked_in"
+    assert room.housekeeping_status == "clean"
+
 
 
 def test_housekeeping_update(app, make_user):

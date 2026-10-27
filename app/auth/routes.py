@@ -90,3 +90,29 @@ def logout():
 @login_required
 def account():
     return render_template("auth/account.html")
+
+
+@bp.route('/staff-login', methods=['GET', 'POST'])
+@limiter.limit('10 per minute', methods=['POST'])
+def staff_login():
+    if current_user.is_authenticated:
+        if current_user.is_staff:
+            return redirect(url_for('admin.dashboard'))
+        return redirect(url_for('auth.account'))
+    form = LoginForm()
+    if form.validate_on_submit():
+        email = form.email.data.strip().lower()
+        user = db.session.scalar(select(User).where(User.email == email))
+        ok = user is not None and user.active and user.is_staff and user.check_password(form.password.data)
+        if not ok:
+            if user is None:
+                check_password_hash(_DUMMY_HASH, form.password.data)
+            record('staff_login_failed', user, 'staff login attempt')
+            db.session.commit()
+            flash('Invalid staff credentials.', 'danger')
+        else:
+            login_user(user)
+            record('staff_login', user)
+            db.session.commit()
+            return redirect(url_for('admin.dashboard'))
+    return render_template('auth/staff_login.html', form=form)

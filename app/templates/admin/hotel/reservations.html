@@ -2,6 +2,7 @@
 {% block title %}Front Desk Reservations{% endblock %}
 {% block content %}
 <h1>Front Desk Reservations</h1>
+<p><a class="btn btn-primary" href="{{ url_for('admin.hotel_walkin') }}">Register walk-in guest</a></p>
 <p><a href="{{ url_for('admin.housekeeping') }}">Housekeeping</a></p>
 <table class="table table-striped">
   <thead>
@@ -11,7 +12,7 @@
   <tbody>
   {% for r in reservations %}
     <tr>
-      <td>{{ r.reference }}</td>
+      <td><a href="{{ url_for('admin.guest_account', reservation_id=r.id) }}">{{ r.reference }}</a><br><a class="small" href="{{ url_for('admin.guest_account', reservation_id=r.id) }}">Guest Account / Bill</a></td>
       <td>{{ r.guest_name }}</td>
       <td>{{ r.room.room_number }}</td>
       <td>{{ r.check_in_date }}</td>

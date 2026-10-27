@@ -6,6 +6,7 @@ from . import bp
 from ..currency import SUPPORTED_CURRENCIES
 from ..extensions import db
 from ..models.hotel import RoomType, Reservation
+from ..models.photo import HotelPhoto
 from ..services.hotel import (
     BookingError, available_room_types, create_reservation
 )
@@ -13,7 +14,16 @@ from ..services.hotel import (
 
 @bp.route("/")
 def home():
-    return render_template("home.html")
+    homepage_photo = HotelPhoto.query.filter_by(
+        is_homepage=True
+    ).order_by(HotelPhoto.id.desc()).first()
+
+    return render_template(
+        "home.html",
+        homepage_photo=homepage_photo,
+        today=date.today().isoformat(),
+        room_photos=_room_photo_groups(),
+    )
 
 
 @bp.route("/health")
@@ -60,14 +70,33 @@ def search_rooms():
         except (ValueError, BookingError) as exc:
             error = str(exc) or "Please enter valid dates and guest counts."
 
+    catalog = RoomType.query.filter_by(active=True).order_by(RoomType.id).all()
     return render_template(
         "public/rooms.html",
+        room_photos=_room_photo_groups(),
+        catalog=catalog,
         results=results,
         error=error,
         check_in=check_in,
         check_out=check_out,
         adults=adults,
         children=children,
+        today=date.today().isoformat(),
+    )
+
+
+@bp.get("/rooms/<int:type_id>")
+def room_detail(type_id):
+    room_type = db.session.get(RoomType, type_id)
+    if room_type is None or not room_type.active:
+        abort(404)
+    photos = HotelPhoto.query.filter_by(room_type_id=type_id).order_by(
+        HotelPhoto.sort_order, HotelPhoto.id
+    ).all()
+    return render_template(
+        "public/room_detail.html",
+        room_type=room_type,
+        photos=photos,
         today=date.today().isoformat(),
     )
 
@@ -126,3 +155,19 @@ def booking_confirmation():
         "public/confirmation.html",
         reservation=reservation,
     )
+
+
+def _room_photo_groups():
+    """Group uploaded photos by room type for the booking page."""
+    groups = {}
+    photos = HotelPhoto.query.filter(
+        HotelPhoto.room_type_id.isnot(None)
+    ).order_by(
+        HotelPhoto.sort_order,
+        HotelPhoto.id
+    ).all()
+
+    for photo in photos:
+        groups.setdefault(photo.room_type_id, []).append(photo)
+
+    return groups

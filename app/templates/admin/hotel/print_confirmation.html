@@ -1,35 +1,48 @@
 {% extends "base.html" %}
+{% block title %}Reservation {{ reservation.reference }} - {{ business_name }}{% endblock %}
 {% block content %}
-<style>
-@media print {
-  nav, footer, .no-print { display:none!important; }
-  body { color:black; background:white; }
-  .confirmation { max-width:190mm; margin:auto; }
-}
-</style>
-<section class="container py-4 confirmation">
-<h1>{{ business_name }}</h1>
-<h2>Hotel Reservation Details</h2>
-<p><strong>Reference:</strong> {{ reservation.reference }}</p>
-<p><strong>Guest:</strong> {{ reservation.guest_name }}</p>
-<p><strong>Email:</strong> {{ reservation.guest_email }}</p>
-<p><strong>Phone:</strong> {{ reservation.guest_phone or '-' }}</p>
-<p><strong>Room type:</strong> {{ reservation.room_type.name }}</p>
-<p><strong>Room:</strong> {{ reservation.room.room_number }}</p>
-<p><strong>Check-in:</strong> {{ reservation.check_in_date }}</p>
-<p><strong>Check-out:</strong> {{ reservation.check_out_date }}</p>
-<p><strong>Guests:</strong> {{ reservation.adults }} adults, {{ reservation.children }} children</p>
-<p><strong>Status:</strong> {{ reservation.status.replace('_', ' ').title() }}</p>
-<h2>Booking total: NPR {{ '%.2f'|format(reservation.total_cents/100) }}</h2>
-<p><strong>Payment status:</strong> Not verified by this confirmation.</p>
-{% if reservation.status == 'pending' %}
-<p><strong>Pending reservation ? not yet confirmed.</strong></p>
-{% elif reservation.status == 'cancelled' %}
-<p><strong>Cancelled reservation ? not valid for check-in.</strong></p>
-{% elif reservation.status == 'no_show' %}
-<p><strong>No-show reservation ? not valid for check-in.</strong></p>
-{% endif %}
-<p>This document confirms the reservation details shown above, not receipt of payment.</p>
-<div class="no-print"><button onclick="window.print()">Print / Save as PDF</button></div>
+<section class="document-paper confirmation-paper">
+  <header class="text-center">
+    <h1>{{ business_name }}</h1>
+    <p class="document-muted mb-1">{{ hotel_address }}</p>
+    <p class="document-muted">{{ hotel_phone }} ? {{ hotel_email }}</p>
+    <hr class="document-rule">
+    <h2>HOTEL RESERVATION DETAILS</h2>
+    <p class="document-muted">Reference: {{ reservation.reference }}</p>
+  </header>
+  <div class="document-status mb-4">
+    Status: {{ reservation.status.replace('_', ' ').title() }}
+  </div>
+  <div class="confirmation-grid">
+    <div><strong>Guest</strong><div>{{ reservation.guest_name }}</div></div>
+    <div><strong>Guest email</strong><div>{{ reservation.guest_email }}</div></div>
+    <div><strong>Guest phone</strong><div>{{ reservation.guest_phone or '-' }}</div></div>
+    <div><strong>Room type</strong><div>{{ reservation.room_type.name }}</div></div>
+    <div><strong>Room</strong><div>{{ reservation.room.room_number if reservation.room else 'Not assigned' }}</div></div>
+    <div><strong>Check-in</strong><div>{{ reservation.check_in_date }}</div></div>
+    <div><strong>Check-out</strong><div>{{ reservation.check_out_date }}</div></div>
+    <div><strong>Guests</strong><div>{{ reservation.adults }} adults, {{ reservation.children }} children</div></div>
+  </div>
+  <hr class="document-rule">
+  <div class="document-total">
+    <span>Booking total</span>
+    <span>NPR {{ '%.2f'|format(reservation.total_cents / 100) }}</span>
+  </div>
+  <p class="mt-3"><strong>Payment status:</strong> Not verified by this document.</p>
+  {% if reservation.status == 'pending' %}
+    <p class="document-status">Pending reservation ? not yet confirmed.</p>
+  {% elif reservation.status == 'cancelled' %}
+    <p class="document-status">Cancelled reservation ? not valid for check-in.</p>
+  {% elif reservation.status == 'no_show' %}
+    <p class="document-status">No-show reservation ? not valid for check-in.</p>
+  {% endif %}
+  <p class="document-muted">
+    This document shows reservation details. It is not proof of payment.
+  </p>
+  <div class="no-print text-center mt-4">
+    <button type="button" class="btn btn-gold" onclick="window.print()">
+      Print / Save as PDF
+    </button>
+  </div>
 </section>
 {% endblock %}

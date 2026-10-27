@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Guest Account {{ reservation.reference }}{% endblock %}
+{% block content %}
+<h1>Guest Account</h1>
+<p><strong>{{ reservation.guest_name }}</strong> · Room {{ reservation.room.room_number }} · {{ reservation.reference }} · {{ reservation.status|replace('_',' ') }}</p>
+<p><a class="btn btn-outline-secondary" href="{{ url_for('admin.staff_reservations') }}">Back to Reservations</a>
+<a class="btn btn-primary" target="_blank" rel="noopener" href="{{ url_for('admin.guest_account_invoice', reservation_id=reservation.id) }}">Print Combined Bill</a></p>
+<table class="table"><thead><tr><th>Charge</th><th class="text-end">NPR</th></tr></thead><tbody>
+<tr><td>Accommodation ({{ reservation.check_in_date }} to {{ reservation.check_out_date }})</td><td class="text-end">{{ '%.2f'|format(account.room_total / 100) }}</td></tr>
+{% for charge in account.charges %}<tr><td>Room service · Order #{{ charge.order_id }}</td><td class="text-end">{{ '%.2f'|format(charge.amount_cents / 100) }}</td></tr>{% endfor %}
+<tr><th>Total charges</th><th class="text-end">{{ '%.2f'|format(account.total / 100) }}</th></tr>
+<tr><th>Payments received</th><th class="text-end">{{ '%.2f'|format(account.paid / 100) }}</th></tr>
+<tr><th>Balance due</th><th class="text-end">{{ '%.2f'|format(account.balance / 100) }}</th></tr>
+</tbody></table>
+<h2>Payment History</h2>
+<table class="table table-sm"><thead><tr><th>Recorded</th><th>Method</th><th>Reference</th><th class="text-end">NPR</th></tr></thead><tbody>
+{% for payment in account.payments %}<tr><td>{{ payment.created_at }}</td><td>{{ payment.method|replace('_',' ') }}</td><td>{{ payment.reference or '—' }}</td><td class="text-end">{{ '%.2f'|format(payment.amount_cents / 100) }}</td></tr>{% else %}<tr><td colspan="4">No payments recorded in this guest account.</td></tr>{% endfor %}
+</tbody></table>
+{% if reservation.status in ('pending', 'confirmed', 'checked_in') and account.balance > 0 %}
+<h2>Record Payment</h2>
+<form method="post" action="{{ url_for('admin.guest_account_payment', reservation_id=reservation.id) }}" class="row g-3">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="col-md-3"><label class="form-label">Amount (NPR)</label><input class="form-control" name="amount" type="number" step="0.01" min="0.01" required></div>
+<div class="col-md-3"><label class="form-label">Method</label><select name="method" class="form-select"><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option><option value="card">Card</option><option value="other">Other</option></select></div>
+<div class="col-md-3"><label class="form-label">Payment reference (optional)</label><input class="form-control" name="reference" maxlength="100"></div>
+<div class="col-md-3 align-self-end"><button class="btn btn-success" type="submit">Record Payment</button></div>
+</form>
+{% endif %}
+<p class="text-muted mt-3">Restaurant orders appear here only after staff use Charge to Room. Directly paid restaurant orders are not added again.</p>
+{% endblock %}

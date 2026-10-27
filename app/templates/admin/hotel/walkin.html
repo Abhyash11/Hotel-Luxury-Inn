@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Walk-in Check-in | Hotel Luxury Inn{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:760px">
+  <p class="text-uppercase small text-muted">Hotel Luxury Inn ?? Front Desk</p>
+  <h1>Register a walk-in guest</h1>
+  <p class="text-muted">Select a clean room. Check-in starts today; the system checks room availability again when you submit.</p>
+  <form method="post" class="card p-4 shadow-sm">
+    {{ form.hidden_tag() }}
+    {% for field in [form.room_id, form.check_in, form.check_out, form.adults, form.children, form.guest_name, form.guest_phone, form.guest_email] %}
+      <div class="mb-3">
+        {{ field.label(class="form-label fw-semibold") }}
+        {{ field(class="form-control" if field.name != "room_id" else "form-select") }}
+        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    <p class="small text-muted">If no email is provided, enter a phone number. Payment collection will be added separately.</p>
+    {{ form.submit(class="btn btn-primary") }}
+  </form>
+  <a class="d-inline-block mt-3" href="{{ url_for('admin.staff_reservations') }}">Back to front desk</a>
+</div>
+{% endblock %}

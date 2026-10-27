@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Hotel Photos - {{ business_name }}{% endblock %}
+{% block content %}
+{% include "admin/hotel/_nav.html" %}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+  <div>
+    <div class="luxury-eyebrow mb-2">Hotel Luxury Inn</div>
+    <h1 class="h2 mb-1">Hotel Photo Management</h1>
+    <p class="text-muted mb-0">
+      Manage the photographs guests will see on the hotel website.
+    </p>
+  </div>
+  <a class="btn btn-outline-dark" href="{{ url_for('admin.room_types') }}">
+    Room Types
+  </a>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body p-4">
+    <h2 class="h4 mb-3">Upload a Photograph</h2>
+
+    <form method="post"
+          action="{{ url_for('admin.hotel_photo_upload') }}"
+          enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label for="photo" class="form-label">Choose photograph</label>
+          <input id="photo" type="file" name="photo"
+                 class="form-control"
+                 accept="image/jpeg,image/png,image/webp"
+                 required>
+          <div class="form-text">
+            JPEG, PNG or WebP. Maximum 5 MB.
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <label for="room_type_id" class="form-label">Photo category</label>
+          <select id="room_type_id" name="room_type_id" class="form-select">
+            <option value="">General hotel photograph</option>
+            {% for room_type in room_types %}
+            <option value="{{ room_type.id }}">
+              {{ room_type.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-12">
+          <label for="caption" class="form-label">Caption (optional)</label>
+          <input id="caption" name="caption" class="form-control"
+                 maxlength="160"
+                 placeholder="Example: Hotel entrance or Deluxe Room">
+        </div>
+
+        <div class="col-12">
+          <button type="submit" class="btn btn-dark px-4">
+            Upload Photograph
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<h2 class="h4 mb-3">Uploaded Photographs</h2>
+
+{% if not photos %}
+  <div class="luxury-panel">
+    <p class="mb-0 text-muted">
+      No photographs uploaded yet. Add your first hotel photograph above.
+    </p>
+  </div>
+{% else %}
+  <div class="row g-4">
+    {% for photo in photos %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card h-100 shadow-sm border-0 overflow-hidden">
+          <img
+            src="{{ url_for('admin.hotel_photo_image', photo_id=photo.id) }}"
+            alt="{{ photo.caption or (photo.room_type.name if photo.room_type else 'Hotel photograph') }}"
+            class="card-img-top"
+            style="height:230px;object-fit:cover"
+            loading="lazy">
+
+          <div class="card-body">
+            {% if photo.is_homepage %}
+              <span class="badge text-bg-success mb-2">
+                Selected homepage background
+              </span>
+            {% endif %}
+
+            <h3 class="h6">
+              {{ photo.caption or 'Hotel photograph' }}
+            </h3>
+
+            <p class="small text-muted">
+              {{ photo.room_type.name if photo.room_type else 'General hotel photo' }}
+            </p>
+
+
+            <div class="border rounded p-3 mb-3 bg-light">
+              <h4 class="h6 mb-3">Edit Photo Details</h4>
+
+              <form method="post"
+                    action="{{ url_for('admin.hotel_photo_edit', photo_id=photo.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                  <label class="form-label"
+                         for="edit-room-type-{{ photo.id }}">
+                    Photo category
+                  </label>
+
+                  <select class="form-select"
+                          id="edit-room-type-{{ photo.id }}"
+                          name="room_type_id">
+                    <option value=""
+                      {% if not photo.room_type_id %}selected{% endif %}>
+                      General hotel photograph
+                    </option>
+
+                    {% for room_type in room_types %}
+                    <option value="{{ room_type.id }}"
+                      {% if photo.room_type_id == room_type.id %}selected{% endif %}>
+                      {{ room_type.name }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="mb-3">
+                  <label class="form-label"
+                         for="edit-caption-{{ photo.id }}">
+                    Caption
+                  </label>
+
+                  <input type="text"
+                         class="form-control"
+                         id="edit-caption-{{ photo.id }}"
+                         name="caption"
+                         value="{{ photo.caption or '' }}"
+                         maxlength="160">
+                </div>
+
+                <button type="submit" class="btn btn-sm btn-dark">
+                  Save Changes
+                </button>
+              </form>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+              {% if not photo.is_homepage %}
+              <form method="post"
+                    action="{{ url_for('admin.hotel_photo_homepage', photo_id=photo.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-dark">
+                  Set as Background
+                </button>
+              </form>
+              {% endif %}
+
+              <form method="post"
+                    action="{{ url_for('admin.hotel_photo_delete', photo_id=photo.id) }}"
+                    onsubmit="return confirm('Permanently remove this photograph?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger">
+                  Delete
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

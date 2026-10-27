@@ -360,6 +360,10 @@ def staff_reservation_action(reservation_id, action):
             return redirect(url_for("admin.staff_reservations"))
 
     if action == "check-out":
+        from ..services.guest_account import account_summary
+        if account_summary(reservation)["balance"] != 0:
+            flash("Settle the guest account balance before checkout.", "danger")
+            return redirect(url_for("admin.guest_account", reservation_id=reservation.id))
         if today < reservation.check_in_date:
             flash("Cannot check out before the stay begins.", "danger")
             return redirect(url_for("admin.staff_reservations"))

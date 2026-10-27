@@ -4,6 +4,7 @@
 {% include "admin/hotel/_nav.html" %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 m-0">Room types</h1>
+  <a class="btn btn-outline-dark" href="{{ url_for('admin.hotel_photos') }}">Manage Photos</a>
   <a class="btn btn-dark" href="{{ url_for('admin.room_type_new') }}">New room type</a>
 </div>
 {% if not types %}

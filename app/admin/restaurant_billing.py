@@ -5,7 +5,7 @@ from . import bp
 from ..auth.decorators import roles_required
 from ..extensions import db
 from ..models.hotel import Reservation
-from ..models.restaurant import RestaurantOrder
+from ..models.restaurant import RestaurantOrder, RestaurantRoomCharge
 from ..models.restaurant_payment import RestaurantPayment
 from ..services.restaurant_billing import CashPaymentError, record_cash_payment
 
@@ -22,6 +22,9 @@ def restaurant_print_bill(order_id):
 @roles_required(*CASHIER)
 def restaurant_cash_payment(order_id):
     order = db.get_or_404(RestaurantOrder, order_id)
+    if order.room_charge:
+        flash("This bill has already been charged to the guest room.", "warning")
+        return redirect(url_for("admin.restaurant_order_detail", order_id=order.id))
     if order.payment:
         return redirect(url_for("admin.restaurant_cash_receipt", order_id=order.id))
     if order.status != "served":
@@ -72,3 +75,24 @@ def restaurant_demo_payment(order_id):
 def hotel_print_confirmation(reservation_id):
     reservation = db.get_or_404(Reservation, reservation_id)
     return render_template("admin/hotel/print_confirmation.html", reservation=reservation)
+
+
+@bp.post("/restaurant/orders/<int:order_id>/charge-to-room")
+@roles_required(*CASHIER)
+def restaurant_charge_to_room(order_id):
+    order = db.get_or_404(RestaurantOrder, order_id)
+    if (order.order_type != "room_service" or order.reservation is None
+            or order.reservation.status != "checked_in" or order.status != "served"
+            or order.payment is not None or order.room_charge is not None):
+        flash("Cannot charge this order to a room. Check guest status and payment.", "danger")
+        return redirect(url_for("admin.restaurant_order_detail", order_id=order.id))
+    charge = RestaurantRoomCharge(order_id=order.id, reservation_id=order.reservation_id,
+                                  amount_cents=order.total_cents, posted_by_id=current_user.id)
+    try:
+        db.session.add(charge)
+        db.session.commit()
+        flash("Restaurant bill charged to guest room. Payment is still outstanding.", "success")
+    except Exception:
+        db.session.rollback()
+        flash("Room charge could not be posted. No payment was recorded.", "danger")
+    return redirect(url_for("admin.restaurant_order_detail", order_id=order.id))

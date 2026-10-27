@@ -1,0 +1,156 @@
+
+/* Hotel Luxury Inn ? public photography and booking design */
+.hli-hero {
+  width: 100%;
+  min-height: 580px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: white;
+  background-color: #302c28;
+  background-image:
+    linear-gradient(90deg, rgba(13,15,17,.65), rgba(13,15,17,.28)),
+    var(--hli-hero-photo, linear-gradient(135deg,#3d3a36,#6a5848));
+  background-size: cover;
+  background-position: center;
+  padding: 90px 24px 125px;
+}
+.hli-hero-inner { max-width: 850px; position: relative; z-index: 1; }
+.hli-kicker, .hli-section-kicker {
+  font-size: .75rem; letter-spacing: .22em; font-weight: 700;
+  color: #b79a6d; margin-bottom: 18px;
+}
+.hli-hero .hli-kicker { color: #e9d5ad; }
+.hli-hero h1 {
+  font-family: Georgia, serif; font-size: clamp(2.8rem, 6vw, 5.6rem);
+  line-height: 1.1; margin: 0 0 22px; color: #fff;
+}
+.hli-hero p { font-size: 1.15rem; margin-bottom: 30px; color: #f0ede8; }
+.hli-gold-button, .hli-dark-button {
+  display: inline-block; padding: 15px 25px;
+  text-decoration: none; font-size: .8rem;
+  letter-spacing: .12em; font-weight: 700; border: 0;
+  cursor: pointer; text-align: center;
+}
+.hli-gold-button { background: #c4a477; color: #181818; }
+.hli-dark-button { background: #252321; color: #fff; }
+.hli-gold-button:hover { background: #dfc298; color: #181818; }
+.hli-dark-button:hover { background: #494139; color: #fff; }
+.hli-booking-wrap {
+  max-width: 1200px; margin: -52px auto 75px;
+  position: relative; z-index: 2; padding: 0 16px;
+}
+.hli-booking-bar {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)) 1.25fr;
+  gap: 12px; align-items: end; padding: 24px;
+  background: #fff; border-radius: 9px;
+  box-shadow: 0 15px 50px rgba(0,0,0,.13);
+}
+.hli-booking-bar label {
+  display: block; margin-bottom: 9px; font-size: .7rem;
+  font-weight: 700; letter-spacing: .1em; color: #514b44;
+}
+.hli-booking-bar input {
+  display: block; width: 100%; min-width: 0;
+  padding: 12px 10px; border: 1px solid #ddd8d0;
+  border-radius: 4px; background: #fff;
+}
+.hli-booking-bar button {
+  padding: 14px 12px; min-height: 48px; border: 0;
+  background: #2d2b29; color: #fff;
+  font-size: .75rem; font-weight: 700; letter-spacing: .08em;
+}
+.hli-booking-bar button:hover { background: #51473b; }
+.hli-intro {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 7%;
+  align-items: center; padding: 25px 0 95px;
+}
+.hli-intro h2, .hli-contact h2, .hli-results-heading h2 {
+  font-family: Georgia, serif; font-size: clamp(1.8rem,3vw,2.8rem);
+  line-height: 1.2; margin-bottom: 24px;
+}
+.hli-intro p { color: #68635e; line-height: 1.9; margin-bottom: 25px; }
+.hli-intro-visual img {
+  width: 100%; height: 420px; object-fit: cover;
+}
+.hli-photo-placeholder, .hli-room-placeholder {
+  background: linear-gradient(135deg,#d6c9b6,#7e7569);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center; gap: 10px; color: #fff;
+  min-height: 320px; padding: 30px;
+}
+.hli-photo-placeholder span, .hli-room-placeholder span {
+  font-family: Georgia,serif; font-size: 1.7rem;
+}
+.hli-contact {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 30px;
+  background: #f0ece7; padding: 55px 6%;
+  margin-bottom: 40px;
+}
+.hli-contact-details { display: flex; flex-direction: column; gap: 18px; }
+.hli-contact-details a:not(.hli-dark-button) { color: #252321; }
+.hli-contact-details .hli-dark-button { align-self: flex-start; }
+.hli-rooms-heading { padding: 45px 0 25px; }
+.hli-rooms-heading h1 {
+  font-family: Georgia,serif; font-size: clamp(2.3rem,4vw,3.6rem);
+}
+.hli-rooms-heading p, .hli-results-heading p { color: #77716a; }
+.hli-booking-wrap-rooms { margin: 0 auto 55px; padding: 0; }
+.hli-results-heading { margin-bottom: 28px; }
+.hli-room-card {
+  display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 0; overflow: hidden; background: #fff;
+  border: 1px solid #e7e2da; border-radius: 8px;
+  margin-bottom: 28px; box-shadow: 0 7px 25px rgba(0,0,0,.04);
+}
+.hli-room-gallery { background: #d5c8b8; min-width: 0; }
+.hli-room-gallery > img {
+  width: 100%; height: 100%; min-height: 410px;
+  max-height: 590px; object-fit: cover; display: block;
+}
+.hli-room-thumbnails {
+  display: grid; grid-template-columns: repeat(3,1fr); gap: 4px;
+}
+.hli-room-thumbnails img {
+  width: 100%; height: 90px; object-fit: cover; display: block;
+}
+.hli-room-gallery:has(.hli-room-thumbnails) > img {
+  height: 330px; min-height: 330px;
+}
+.hli-room-placeholder { height: 100%; }
+.hli-room-info { padding: 32px; }
+.hli-room-info h3 {
+  font-family: Georgia,serif; font-size: 2rem; margin-bottom: 12px;
+}
+.hli-room-info > p { color: #6e6962; }
+.hli-availability { color: #24784e !important; font-weight: 600; }
+.hli-room-price {
+  display: flex; flex-direction: column; gap: 3px;
+  border-top: 1px solid #eee8df; padding: 18px 0;
+  margin-top: 18px;
+}
+.hli-room-price strong { font-size: 1.55rem; color: #252321; }
+.hli-room-price span { color: #77716a; font-size: .85rem; }
+.hli-submit { width: 100%; }
+.hli-empty {
+  text-align: center; padding: 70px 20px;
+  background: #f3f0eb; margin-bottom: 40px;
+}
+.hli-empty h2 { font-family: Georgia,serif; }
+@media(max-width: 900px) {
+  .hli-booking-bar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .hli-booking-bar button { grid-column: 1/-1; }
+  .hli-intro, .hli-room-card { grid-template-columns: 1fr; }
+  .hli-room-gallery > img { min-height: 300px; height: 330px; }
+}
+@media(max-width: 600px) {
+  .hli-hero { min-height: 500px; padding: 75px 18px 105px; }
+  .hli-booking-wrap { margin-top: -35px; }
+  .hli-booking-bar { padding: 15px; gap: 10px; }
+  .hli-intro { padding-bottom: 45px; }
+  .hli-contact { grid-template-columns: 1fr; padding: 35px 20px; }
+  .hli-room-info { padding: 22px; }
+}

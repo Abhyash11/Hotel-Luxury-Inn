@@ -1,27 +1,54 @@
 {% extends "base.html" %}
+{% block title %}Cash Receipt #{{ payment.id }} - {{ business_name }}{% endblock %}
 {% block content %}
-<style>
-@media print {
-  nav, footer, .no-print { display:none!important; }
-  .paper { width:76mm; margin:auto; font-size:12px; }
-}
-</style>
-<section class="container py-4 paper">
-<h1>{{ business_name }}</h1>
-<h2>Cash Payment Receipt #{{ payment.id }}</h2>
-<p>Order #{{ order.id }}</p>
-<table class="table">
-<tr><th>Item</th><th>Qty</th><th>NPR</th></tr>
-{% for item in order.items %}
-<tr><td>{{ item.item_name }}</td><td>{{ item.quantity }}</td>
-<td>{{ '%.2f'|format(item.line_total_cents/100) }}</td></tr>
-{% endfor %}
-</table>
-<p>Total: NPR {{ '%.2f'|format(payment.amount_cents/100) }}</p>
-<p>Cash received: NPR {{ '%.2f'|format(payment.cash_received_cents/100) }}</p>
-<p>Change: NPR {{ '%.2f'|format(payment.change_cents/100) }}</p>
-<p>Method: Cash</p>
-<p>Thank you for visiting!</p>
-<div class="no-print"><button onclick="window.print()">Print Receipt</button></div>
+<section class="document-shell">
+  <article class="document-paper">
+    <header class="text-center">
+      <h1>{{ business_name }}</h1>
+      <div class="document-muted">Restaurant &amp; Dining</div>
+      <div class="document-muted">{{ hotel_address }}</div>
+      <div class="document-muted">{{ hotel_phone }} ? {{ hotel_email }}</div>
+    </header>
+    <hr class="document-rule">
+    <h2 class="text-center">CASH PAYMENT RECEIPT</h2>
+    <div class="document-status mb-3">CASH PAYMENT RECORDED</div>
+    <div class="document-muted">Receipt #{{ payment.id }} ? Order #{{ order.id }}</div>
+    <div class="document-muted">Cashier: {{ payment.received_by.full_name if payment.received_by else 'Not available' }}</div>
+    <div class="document-muted">Date: {{ payment.created_at.strftime('%d %b %Y %H:%M') if payment.created_at else '-' }}</div>
+    <hr class="document-rule">
+    <table class="document-table">
+      <thead><tr><th>Item</th><th>Qty</th><th>NPR</th></tr></thead>
+      <tbody>
+        {% for item in order.items %}
+        <tr>
+          <td>{{ item.item_name }}</td>
+          <td>{{ item.quantity }}</td>
+          <td>{{ '%.2f'|format(item.line_total_cents / 100) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3" class="text-center document-muted">No item details available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <hr class="document-rule">
+    <div class="document-total">
+      <span>Total paid</span>
+      <span>NPR {{ '%.2f'|format(payment.amount_cents / 100) }}</span>
+    </div>
+    <div class="d-flex justify-content-between mt-3">
+      <span>Cash received</span>
+      <span>NPR {{ '%.2f'|format(payment.cash_received_cents / 100) }}</span>
+    </div>
+    <div class="d-flex justify-content-between">
+      <span>Change returned</span>
+      <span>NPR {{ '%.2f'|format(payment.change_cents / 100) }}</span>
+    </div>
+    <p class="document-muted mt-3 mb-0">Payment method: Cash</p>
+    <hr class="document-rule">
+    <p class="text-center document-muted mb-0">Thank you for visiting Hotel Luxury Inn.</p>
+  </article>
+  <div class="no-print text-center mt-3">
+    <button type="button" class="btn btn-gold" onclick="window.print()">Print Receipt</button>
+  </div>
 </section>
 {% endblock %}
