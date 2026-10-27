@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from . import bp
-from ..auth.decorators import roles_required
+from ..auth.decorators import roles_required, permission_required
 from ..extensions import db
 from ..models.hotel import RoomType
 from ..models.photo import HotelPhoto
@@ -20,7 +20,7 @@ PHOTO_MANAGERS = (ROLE_ADMIN, ROLE_MANAGER, ROLE_RECEPTION)
 
 
 @bp.route("/hotel/photos", methods=["GET"])
-@roles_required(*PHOTO_MANAGERS)
+@permission_required("hotel_photos")
 def hotel_photos():
     photos = db.session.scalars(
         select(HotelPhoto).order_by(
@@ -40,7 +40,7 @@ def hotel_photos():
 
 
 @bp.route("/hotel/photos/upload", methods=["POST"])
-@roles_required(*PHOTO_MANAGERS)
+@permission_required("hotel_photos")
 def hotel_photo_upload():
     raw_type = request.form.get("room_type_id", "").strip()
     room_type_id = None
@@ -89,7 +89,7 @@ def hotel_photo_upload():
 
 
 @bp.route("/hotel/photos/<int:photo_id>/edit", methods=["POST"])
-@roles_required(*PHOTO_MANAGERS)
+@permission_required("hotel_photos")
 def hotel_photo_edit(photo_id):
     photo = db.get_or_404(HotelPhoto, photo_id)
     raw_type = request.form.get("room_type_id", "").strip()
@@ -123,7 +123,7 @@ def hotel_photo_edit(photo_id):
 
 
 @bp.route("/hotel/photos/<int:photo_id>/homepage", methods=["POST"])
-@roles_required(*PHOTO_MANAGERS)
+@permission_required("hotel_photos")
 def hotel_photo_homepage(photo_id):
     photo = db.get_or_404(HotelPhoto, photo_id)
 
@@ -145,7 +145,7 @@ def hotel_photo_homepage(photo_id):
 
 
 @bp.route("/hotel/photos/<int:photo_id>/delete", methods=["POST"])
-@roles_required(*PHOTO_MANAGERS)
+@permission_required("hotel_photos")
 def hotel_photo_delete(photo_id):
     photo = db.get_or_404(HotelPhoto, photo_id)
     filename = photo.filename

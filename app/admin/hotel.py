@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from . import bp
 from .forms import BlockForm, RatePeriodForm, RoomForm, RoomTypeForm
-from ..auth.decorators import roles_required
+from ..auth.decorators import roles_required, permission_required
 from ..extensions import db
 from ..models.hotel import RatePeriod, Room, RoomBlock, RoomNight, RoomType, Reservation, HOUSEKEEPING_STATUSES
 from ..models.user import ROLE_ADMIN, ROLE_MANAGER, ROLE_RECEPTION
@@ -388,7 +388,7 @@ def staff_reservation_action(reservation_id, action):
 
 
 @bp.route("/hotel/housekeeping")
-@roles_required(*FRONT_DESK)
+@permission_required("housekeeping")
 def housekeeping():
     rooms = db.session.scalars(
         select(Room).order_by(Room.room_number)
@@ -401,7 +401,7 @@ def housekeeping():
 
 
 @bp.route("/hotel/housekeeping/<int:room_id>", methods=["POST"])
-@roles_required(*FRONT_DESK)
+@permission_required("housekeeping")
 def housekeeping_update(room_id):
     room = db.get_or_404(Room, room_id)
     status = request.form.get("status", "")

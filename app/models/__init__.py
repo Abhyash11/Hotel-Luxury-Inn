@@ -23,3 +23,5 @@ from .restaurant_payment import RestaurantPayment
 from .photo import HotelPhoto  # noqa: F401
 
 from .guest_payment import GuestPayment  # noqa: F401
+
+from .staff_permission import StaffPermission  # noqa: F401

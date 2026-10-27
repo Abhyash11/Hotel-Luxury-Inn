@@ -1,36 +1,224 @@
 {% extends "base.html" %}
 {% block title %}Staff Management - {{ business_name }}{% endblock %}
+
 {% block content %}
-<h1 class="h3">Staff Management</h1>
-<p class="text-muted">Managers can view staff. Only administrators can change employee accounts. Admin accounts are protected.</p>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Staff Management</h1>
+    <p class="text-muted mb-0">Manage employees, roles and system access.</p>
+  </div>
+
+  {% if current_user.role == 'admin' %}
+  <button class="btn btn-primary" type="button"
+          data-bs-toggle="collapse" data-bs-target="#addEmployee"
+          aria-expanded="false" aria-controls="addEmployee">
+    + Add Employee
+  </button>
+  {% endif %}
+</div>
+
 {% if current_user.role == 'admin' %}
-<div class="card mb-4"><div class="card-body"><h2 class="h5">Add employee</h2>
-<form method="post" action="{{ url_for('admin.staff_create') }}" class="row g-2">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<div class="col-md-6"><label class="form-label">Full name</label><input class="form-control" name="full_name" maxlength="120" required></div>
-<div class="col-md-6"><label class="form-label">Email</label><input class="form-control" type="email" name="email" required></div>
-<div class="col-md-4"><label class="form-label">Phone</label><input class="form-control" name="phone" maxlength="30"></div>
-<div class="col-md-4"><label class="form-label">Role</label><select class="form-select" name="role" required>{% for role in roles %}<option value="{{ role }}">{{ role.replace('_',' ').title() }}</option>{% endfor %}</select></div>
-<div class="col-md-4"><label class="form-label">Initial password</label><input class="form-control" type="password" name="password" minlength="10" maxlength="128" autocomplete="new-password" required></div>
-<div class="col-12"><button class="btn btn-primary">Create staff account</button></div></form></div></div>
+<div class="collapse mb-4" id="addEmployee">
+  <div class="card">
+    <div class="card-body">
+      <h2 class="h5 mb-3">Create Employee Account</h2>
+
+      <form method="post" action="{{ url_for('admin.staff_create') }}" class="row g-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="col-md-6">
+          <label class="form-label">Full Name</label>
+          <input class="form-control" name="full_name" maxlength="120" required>
+        </div>
+
+        <div class="col-md-6">
+          <label class="form-label">Email</label>
+          <input class="form-control" type="email" name="email" required>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Phone</label>
+          <input class="form-control" name="phone" maxlength="30">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Employee Role</label>
+          <select class="form-select" name="role" required>
+            {% for role in roles %}
+            <option value="{{ role }}">{{ role.replace('_', ' ').title() }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label">Initial Password</label>
+          <input class="form-control" type="password" name="password"
+                 minlength="10" maxlength="128" autocomplete="new-password" required>
+        </div>
+
+        <div class="col-12">
+          <button class="btn btn-primary" type="submit">Create Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 {% endif %}
-<h2 class="h5">Staff directory ({{ people|length }})</h2>
+
+<h2 class="h5 mb-3">Employee Directory ({{ people|length }})</h2>
+
 {% for person in people %}
-<div class="card mb-3"><div class="card-body">
-<div class="d-flex justify-content-between flex-wrap"><div><strong>{{ person.full_name }}</strong><div class="small text-muted">{{ person.email }} · {{ person.role.replace('_',' ').title() }} · {{ person.phone or 'No phone' }}</div></div><span class="badge {{ 'bg-success' if person.active else 'bg-secondary' }}">{{ 'Active' if person.active else 'Disabled' }}</span></div>
-{% if current_user.role == 'admin' %}
-<hr><form method="post" action="{{ url_for('admin.staff_update',user_id=person.id) }}" class="row g-2">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-<div class="col-md-3"><label class="form-label">Name</label><input class="form-control" name="full_name" value="{{ person.full_name }}" required></div>
-<div class="col-md-3"><label class="form-label">Email</label><input class="form-control" type="email" name="email" value="{{ person.email }}" required></div>
-<div class="col-md-2"><label class="form-label">Phone</label><input class="form-control" name="phone" value="{{ person.phone or '' }}"></div>
-<div class="col-md-2"><label class="form-label">Role</label><select class="form-select" name="role">{% if person.role == 'admin' %}<option value="admin">Admin</option>{% else %}{% for role in roles %}<option value="{{ role }}" {% if role == person.role %}selected{% endif %}>{{ role.replace('_',' ').title() }}</option>{% endfor %}{% endif %}</select></div>
-<div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary btn-sm">Save details</button></div></form>
-{% if person.role != 'admin' %}
-<div class="d-flex flex-wrap gap-2 mt-3">
-<form method="post" action="{{ url_for('admin.staff_status',user_id=person.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-secondary btn-sm">{{ 'Disable access' if person.active else 'Enable access' }}</button></form>
-<form method="post" action="{{ url_for('admin.staff_password',user_id=person.id) }}" class="d-flex gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="password" class="form-control form-control-sm" name="password" minlength="10" maxlength="128" placeholder="New password" autocomplete="new-password" required><button class="btn btn-outline-warning btn-sm">Reset password</button></form>
-</div>{% endif %}{% endif %}
-</div></div>
-{% else %}<p>No staff accounts found.</p>{% endfor %}
+<div class="card mb-3 shadow-sm">
+  <div class="card-body">
+
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h3 class="h5 mb-1">{{ person.full_name }}</h3>
+        <div class="text-muted small">{{ person.email }}</div>
+        <div class="text-muted small">
+          {{ person.role.replace('_', ' ').title() }}
+          &middot; {{ person.phone or 'No phone' }}
+        </div>
+      </div>
+
+      <span class="badge {{ 'bg-success' if person.active else 'bg-secondary' }}">
+        {{ 'Active' if person.active else 'Disabled' }}
+      </span>
+    </div>
+
+    {% if current_user.role == 'admin' %}
+    <hr>
+
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-outline-primary btn-sm" type="button"
+              data-bs-toggle="collapse" data-bs-target="#edit{{ person.id }}"
+              aria-expanded="false" aria-controls="edit{{ person.id }}">
+        Edit Employee
+      </button>
+
+      {% if person.role != 'admin' %}
+      <button class="btn btn-outline-primary btn-sm" type="button"
+              data-bs-toggle="collapse" data-bs-target="#access{{ person.id }}"
+              aria-expanded="false" aria-controls="access{{ person.id }}">
+        Manage Access
+      </button>
+
+      <button class="btn btn-outline-warning btn-sm" type="button"
+              data-bs-toggle="collapse" data-bs-target="#password{{ person.id }}"
+              aria-expanded="false" aria-controls="password{{ person.id }}">
+        Reset Password
+      </button>
+
+      <form method="post" action="{{ url_for('admin.staff_status', user_id=person.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-secondary btn-sm" type="submit">
+          {{ 'Disable Account' if person.active else 'Enable Account' }}
+        </button>
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="collapse mt-3" id="edit{{ person.id }}">
+      <div class="border rounded p-3">
+        <h4 class="h6">Edit Employee Details</h4>
+
+        <form method="post"
+              action="{{ url_for('admin.staff_update', user_id=person.id) }}"
+              class="row g-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div class="col-md-6">
+            <label class="form-label">Full Name</label>
+            <input class="form-control" name="full_name"
+                   value="{{ person.full_name }}" required>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Email</label>
+            <input class="form-control" type="email" name="email"
+                   value="{{ person.email }}" required>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Phone</label>
+            <input class="form-control" name="phone"
+                   value="{{ person.phone or '' }}">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label">Role</label>
+            <select class="form-select" name="role">
+              {% if person.role == 'admin' %}
+              <option value="admin">Admin</option>
+              {% else %}
+                {% for role in roles %}
+                <option value="{{ role }}" {% if role == person.role %}selected{% endif %}>
+                  {{ role.replace('_', ' ').title() }}
+                </option>
+                {% endfor %}
+              {% endif %}
+            </select>
+          </div>
+
+          <div class="col-12">
+            <button class="btn btn-primary btn-sm" type="submit">Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    {% if person.role != 'admin' %}
+    <div class="collapse mt-3" id="access{{ person.id }}">
+      <div class="border rounded p-3">
+        <h4 class="h6">Manage Access: {{ person.full_name }}</h4>
+
+        <form method="post"
+              action="{{ url_for('admin.staff_permissions', user_id=person.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          {% for key, description in permissions.items() %}
+            {% if person.role in eligible[key] %}
+            <label class="d-block mb-2">
+              <input type="checkbox" name="permissions" value="{{ key }}"
+                     {% if allowed(person, key) %}checked{% endif %}>
+              {{ description }}
+            </label>
+            {% endif %}
+          {% endfor %}
+
+          <button class="btn btn-primary btn-sm mt-2" type="submit">
+            Save Access
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div class="collapse mt-3" id="password{{ person.id }}">
+      <div class="border rounded p-3">
+        <h4 class="h6">Reset Password: {{ person.full_name }}</h4>
+
+        <form method="post"
+              action="{{ url_for('admin.staff_password', user_id=person.id) }}"
+              class="d-flex flex-wrap gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <input type="password" class="form-control"
+                 name="password" minlength="10" maxlength="128"
+                 placeholder="New password (10+ characters)"
+                 autocomplete="new-password" required>
+
+          <button class="btn btn-warning btn-sm" type="submit">
+            Update Password
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+    {% endif %}
+
+  </div>
+</div>
+{% else %}
+<p class="text-muted">No employee accounts found.</p>
+{% endfor %}
 {% endblock %}

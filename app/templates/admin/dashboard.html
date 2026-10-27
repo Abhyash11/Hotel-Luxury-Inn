@@ -9,6 +9,7 @@
   Role: {{ current_user.role.replace('_', ' ').title() }}.
 </p>
 
+{% if current_user.role == 'housekeeping' %}<p><a class="btn btn-primary" href="{{ url_for('admin.housekeeping') }}">Room Cleaning Tasks</a></p>{% endif %}
 {% if current_user.role in ('admin', 'manager', 'receptionist') %}
 <h2 class="h5 mt-4">Hotel Overview ? {{ today }}</h2>
 <div class="row g-3 mb-3">

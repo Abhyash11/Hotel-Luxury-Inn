@@ -21,3 +21,18 @@ def roles_required(*roles):
         return wrapped
 
     return decorator
+
+
+def permission_required(permission):
+    """Enforce employee permissions on the server, not just in templates."""
+    from ..services.permissions import allowed
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if not current_user.is_authenticated:
+                return login_manager.unauthorized()
+            if not allowed(current_user, permission):
+                abort(403)
+            return view(*args, **kwargs)
+        return wrapped
+    return decorator

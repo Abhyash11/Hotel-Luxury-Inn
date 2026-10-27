@@ -2,7 +2,8 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from . import bp
-from ..auth.decorators import roles_required
+from ..auth.decorators import roles_required, permission_required
+from ..services.permissions import allowed
 from ..extensions import db
 from ..models.hotel import Reservation
 from ..models.restaurant import MenuCategory, MenuItem, RestaurantOrder, RestaurantTable
@@ -19,7 +20,7 @@ KITCHEN_ROLES = RESTAURANT_ROLES + ("kitchen_staff",)
 
 
 @bp.get("/restaurant/orders")
-@roles_required(*KITCHEN_ROLES)
+@permission_required("restaurant_view")
 def restaurant_orders():
     orders = RestaurantOrder.query.order_by(
         RestaurantOrder.created_at.desc(),
@@ -28,12 +29,12 @@ def restaurant_orders():
     return render_template(
         "admin/restaurant/orders.html",
         orders=orders,
-        can_manage=current_user.role in RESTAURANT_ROLES,
+        can_manage=allowed(current_user, "restaurant_create"),
     )
 
 
 @bp.route("/restaurant/orders/new", methods=["GET", "POST"])
-@roles_required(*RESTAURANT_ROLES)
+@permission_required("restaurant_create")
 def restaurant_order_new():
     tables = RestaurantTable.query.filter_by(active=True).order_by(
         RestaurantTable.table_number
@@ -67,7 +68,7 @@ def restaurant_order_new():
 
 
 @bp.get("/restaurant/orders/<int:order_id>")
-@roles_required(*KITCHEN_ROLES)
+@permission_required("restaurant_view")
 def restaurant_order_detail(order_id):
     order = db.get_or_404(RestaurantOrder, order_id)
     menu_items = MenuItem.query.filter_by(
@@ -80,13 +81,13 @@ def restaurant_order_detail(order_id):
         "admin/restaurant/detail.html",
         order=order,
         menu_items=menu_items,
-        can_manage=current_user.role in RESTAURANT_ROLES,
-        can_kitchen=current_user.role in KITCHEN_ROLES,
+        can_manage=allowed(current_user, "restaurant_create"),
+        can_kitchen=allowed(current_user, "restaurant_view"),
     )
 
 
 @bp.post("/restaurant/orders/<int:order_id>/items")
-@roles_required(*RESTAURANT_ROLES)
+@permission_required("restaurant_create")
 def restaurant_order_add_item(order_id):
     order = db.get_or_404(RestaurantOrder, order_id)
 
@@ -108,7 +109,7 @@ def restaurant_order_add_item(order_id):
 
 
 @bp.post("/restaurant/orders/<int:order_id>/status")
-@roles_required(*KITCHEN_ROLES)
+@permission_required("restaurant_view")
 def restaurant_order_status(order_id):
     order = db.get_or_404(RestaurantOrder, order_id)
     new_status = request.form.get("status", "")

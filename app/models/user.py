@@ -9,6 +9,7 @@ ROLE_MANAGER = "manager"
 ROLE_RECEPTION = "receptionist"
 ROLE_RESTAURANT = "restaurant_staff"
 ROLE_KITCHEN = "kitchen_staff"
+ROLE_HOUSEKEEPING = "housekeeping"
 ROLE_CUSTOMER = "customer"
 
 STAFF_ROLES = (
@@ -17,6 +18,7 @@ STAFF_ROLES = (
     ROLE_RECEPTION,
     ROLE_RESTAURANT,
     ROLE_KITCHEN,
+    ROLE_HOUSEKEEPING,
 )
 ALL_ROLES = STAFF_ROLES + (ROLE_CUSTOMER,)
 
