@@ -15,7 +15,29 @@ def create_app(config_name=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_by_name[config_name])
 
-    if not app.config.get("SECRET_KEY"):
+    if config_name == "production":
+        secret = app.config.get("SECRET_KEY")
+        database_url = os.environ.get("DATABASE_URL", "").strip()
+
+        if not isinstance(secret, str) or len(secret) < 32:
+            raise RuntimeError(
+                "Production requires a SECRET_KEY of at least 32 characters."
+            )
+
+        if secret.lower() in {
+            "change-me",
+            "replace-me",
+            "test-only-key-not-a-real-secret",
+        }:
+            raise RuntimeError("Unsafe production SECRET_KEY.")
+
+        if not database_url.startswith(
+            ("postgresql://", "postgresql+psycopg2://", "postgres://")
+        ):
+            raise RuntimeError(
+                "Production requires an explicit PostgreSQL DATABASE_URL."
+            )
+    elif not app.config.get("SECRET_KEY"):
         raise RuntimeError("SECRET_KEY is missing. Add it to your .env file.")
 
     db.init_app(app)

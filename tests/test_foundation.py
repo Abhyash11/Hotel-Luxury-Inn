@@ -33,7 +33,17 @@ def test_testing_mode_uses_in_memory_database(app):
     assert app.config["SQLALCHEMY_DATABASE_URI"] == "sqlite:///:memory:"
 
 
-def test_production_config_is_locked_down():
+def test_production_config_is_locked_down(monkeypatch):
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql://test:test@localhost:5432/hotel_test",
+    )
+    monkeypatch.setattr(
+        ProductionConfig,
+        "SECRET_KEY",
+        "test-secret-key-that-is-long-enough-for-production-checks",
+    )
+
     app = create_app("production")
     assert app.config["DEBUG"] is False
     assert app.config["SESSION_COOKIE_SECURE"] is True
