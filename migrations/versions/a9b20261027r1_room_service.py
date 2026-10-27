@@ -11,8 +11,12 @@ down_revision = "7fb9f3365359"
 branch_labels = None
 depends_on = None
 
+def _batch_recreate_mode():
+    """Rebuild on SQLite; alter tables directly on PostgreSQL."""
+    return "always" if op.get_bind().dialect.name == "sqlite" else "never"
+
 def upgrade():
-    with op.batch_alter_table("restaurant_orders", recreate="always") as batch:
+    with op.batch_alter_table("restaurant_orders", recreate=_batch_recreate_mode()) as batch:
         batch.drop_constraint("ck_restaurant_orders_type", type_="check")
         batch.drop_constraint("ck_restaurant_orders_table", type_="check")
         batch.add_column(sa.Column("reservation_id", sa.Integer(), nullable=True))
@@ -35,7 +39,7 @@ def upgrade():
 def downgrade():
     op.drop_index("ix_restaurant_room_charges_reservation_id", table_name="restaurant_room_charges")
     op.drop_table("restaurant_room_charges")
-    with op.batch_alter_table("restaurant_orders", recreate="always") as batch:
+    with op.batch_alter_table("restaurant_orders", recreate=_batch_recreate_mode()) as batch:
         batch.drop_constraint("ck_restaurant_orders_type", type_="check")
         batch.drop_constraint("ck_restaurant_orders_table", type_="check")
         batch.drop_index("ix_restaurant_orders_reservation_id")
