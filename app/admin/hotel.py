@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from . import bp
 from .forms import BlockForm, RatePeriodForm, RoomForm, RoomTypeForm
+from ..services.permissions import allowed
 from ..auth.decorators import roles_required, permission_required
 from ..extensions import db
 from ..models.hotel import RatePeriod, Room, RoomBlock, RoomNight, RoomType, Reservation, HOUSEKEEPING_STATUSES
@@ -328,6 +329,7 @@ def staff_reservations():
     return render_template(
         "admin/hotel/reservations.html",
         reservations=reservations,
+        can_view_identity=allowed(current_user, "guest_identity_view"),
     )
 
 
