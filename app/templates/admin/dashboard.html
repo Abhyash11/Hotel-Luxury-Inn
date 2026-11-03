@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}Staff Dashboard - {{ business_name }}{% endblock %}
 {% block content %}
 {% if current_user.role in ("admin", "manager") %}<p><a class="btn btn-outline-secondary" href="{{ url_for('admin.activity_history') }}">Staff Activity History (Nepal time)</a></p>{% endif %}
@@ -81,6 +81,15 @@
   </div>
 </div>
 
+<p>
+  <a class="btn btn-primary"
+     href="{{ url_for('admin.hotel_finance') }}">
+    Hotel Finance Dashboard
+  </a>
+</p>
+
+
+
 <h2 class="h5 mt-4">Hotel Setup</h2>
 <div class="list-group mb-4" style="max-width: 480px">
   <a class="list-group-item list-group-item-action"
@@ -93,3 +102,6 @@
 {% endif %}
 
 {% endblock %}
+
+
+

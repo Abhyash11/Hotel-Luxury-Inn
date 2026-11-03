@@ -42,6 +42,12 @@ def test_production_rejects_short_secret(monkeypatch):
 def test_production_uses_current_database_url(monkeypatch):
     from sqlalchemy.engine import make_url
 
+    monkeypatch.setattr(
+        ProductionConfig,
+        "RATELIMIT_STORAGE_URI",
+        "redis://localhost:6379/0",
+    )
+
     database_url = (
         "postgresql://test:test@localhost:5432/hotel_consistency_test"
     )
@@ -61,3 +67,22 @@ def test_production_uses_current_database_url(monkeypatch):
 
     assert configured_url == make_url(database_url)
     assert app.config["SESSION_COOKIE_SECURE"] is True
+
+def test_production_rejects_memory_rate_limit_storage(monkeypatch):
+    monkeypatch.setenv(
+        "DATABASE_URL",
+        "postgresql://test:test@localhost:5432/hotel_test",
+    )
+    monkeypatch.setattr(
+        ProductionConfig,
+        "SECRET_KEY",
+        "a-long-random-looking-key-for-testing-only-123456789",
+    )
+    monkeypatch.setattr(
+        ProductionConfig,
+        "RATELIMIT_STORAGE_URI",
+        "memory://",
+    )
+
+    with pytest.raises(RuntimeError, match="RATELIMIT_STORAGE_URI"):
+        create_app("production")

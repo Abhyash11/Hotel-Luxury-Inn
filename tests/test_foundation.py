@@ -34,6 +34,11 @@ def test_testing_mode_uses_in_memory_database(app):
 
 
 def test_production_config_is_locked_down(monkeypatch):
+    monkeypatch.setattr(
+        ProductionConfig,
+        "RATELIMIT_STORAGE_URI",
+        "redis://localhost:6379/0",
+    )
     monkeypatch.setenv(
         "DATABASE_URL",
         "postgresql://test:test@localhost:5432/hotel_test",

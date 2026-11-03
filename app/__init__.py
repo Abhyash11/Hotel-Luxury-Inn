@@ -42,6 +42,13 @@ def create_app(config_name=None):
             raise RuntimeError(
                 "Production requires an explicit PostgreSQL DATABASE_URL."
             )
+        storage_uri = app.config.get("RATELIMIT_STORAGE_URI", "")
+        if not isinstance(storage_uri, str) or not storage_uri.startswith(
+            ("redis://", "rediss://", "redis+unix://")
+        ):
+            raise RuntimeError(
+                "Production requires Redis RATELIMIT_STORAGE_URI."
+            )
     elif not app.config.get("SECRET_KEY"):
         raise RuntimeError("SECRET_KEY is missing. Add it to your .env file.")
 

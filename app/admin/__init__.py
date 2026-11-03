@@ -16,3 +16,5 @@ from . import staff  # noqa: E402,F401
 from . import activity  # noqa: E402,F401
 
 from . import guest_identity  # noqa: E402,F401
+
+from . import finance  # noqa: E402,F401
