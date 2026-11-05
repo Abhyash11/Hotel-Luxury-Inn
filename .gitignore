@@ -8,3 +8,6 @@ instance/
 app/static/uploads/*
 !app/static/uploads/.gitkeep
 backups/
+
+# Private guest identity documents
+/instance/private_guest_documents/
