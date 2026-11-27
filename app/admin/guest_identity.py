@@ -66,3 +66,64 @@ def reservation_identity_decision(reservation_id, identity_id, decision):
             reservation_id=reservation_id,
         )
     )
+
+
+@bp.route(
+    "/hotel/reservations/<int:reservation_id>/identities/reception",
+    methods=["POST"],
+)
+@permission_required("guest_identity_verify")
+def submit_identity_at_reception(reservation_id):
+    """Record an original ID presented to reception."""
+    from flask import abort, flash, redirect, request, url_for
+    from ..models.guest_identity import GuestIdentity
+    from ..services.audit import record
+
+    reservation = db.get_or_404(Reservation, reservation_id)
+
+    if reservation.status not in ("confirmed", "checked_in"):
+        abort(409)
+
+    name = request.form.get("full_name", "").strip()
+    document_type = request.form.get("document_type", "").strip()
+
+    if not name or len(name) > 120:
+        abort(400)
+
+    if document_type not in (
+        "passport", "national_id", "citizenship"
+    ):
+        abort(400)
+
+    identity = GuestIdentity(
+        reservation_id=reservation.id,
+        full_name=name,
+        document_type=document_type,
+        status="submitted",
+    )
+
+    db.session.add(identity)
+    db.session.flush()
+
+    record(
+        "guest_identity_submitted_at_reception",
+        user=current_user._get_current_object(),
+        detail=(
+            "identity_id=" + str(identity.id)
+            + ";reservation_id=" + str(reservation.id)
+        ),
+    )
+
+    db.session.commit()
+
+    flash(
+        "ID recorded. Complete identity verification before check-in.",
+        "success",
+    )
+
+    return redirect(
+        url_for(
+            "admin.reservation_identities",
+            reservation_id=reservation.id,
+        )
+    )

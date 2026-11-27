@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Guest ID Submission{% endblock %}
+
+{% block content %}
+<div class="container my-5" style="max-width: 720px;">
+  <div class="card shadow-sm">
+    <div class="card-body p-4">
+      <h1 class="h3">Guest Identity Verification</h1>
+
+      <p class="text-muted">
+        Please choose how you would like to provide
+        your identification for check-in.
+      </p>
+
+      <div class="alert alert-info">
+        Uploading an ID does not automatically verify your identity.
+        Hotel staff will review your document.
+      </div>
+
+      <h2 class="h5 mt-4">Option 1: Upload ID Before Arrival</h2>
+
+      <form method="post"
+            enctype="multipart/form-data"
+            action="{{ url_for('public.submit_guest_document', token=token) }}">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label class="form-label" for="full_name">
+            Guest Full Name
+          </label>
+          <input class="form-control" type="text"
+                 id="full_name" name="full_name"
+                 maxlength="120" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="document_type">
+            Document Type
+          </label>
+          <select class="form-select" id="document_type"
+                  name="document_type" required>
+            <option value="passport">Passport</option>
+            <option value="national_id">National ID Card</option>
+            <option value="citizenship">Citizenship Certificate</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label" for="document">
+            Upload Document
+          </label>
+          <input class="form-control" type="file"
+                 id="document" name="document"
+                 accept=".jpg,.jpeg,.png,.pdf" required>
+          <div class="form-text">
+            Accepted formats: JPG, PNG and PDF. Maximum 5 MB.
+          </div>
+        </div>
+
+        <button class="btn btn-primary" type="submit">
+          Submit ID for Review
+        </button>
+      </form>
+
+      <hr class="my-4">
+
+      <h2 class="h5">Option 2: Show ID at Reception</h2>
+      <p>
+        You may bring your original identification document
+        and present it to hotel reception staff during check-in.
+      </p>
+      <p class="text-muted">
+        No online document upload is required for this option.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

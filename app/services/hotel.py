@@ -235,6 +235,9 @@ def create_reservation(
                 ]
             )
             db.session.commit()
+            if status == "confirmed":
+                from .customer_email import send_booking_confirmation
+                send_booking_confirmation(reservation)
             return reservation
         except IntegrityError:
             # Someone else took that room a moment ago. Try again.
@@ -276,6 +279,9 @@ def change_status(reservation, new_status, user=None, commit=True):
         record("reservation_" + new_status, user, reservation.reference)
     if commit:
         db.session.commit()
+        if new_status == "confirmed":
+            from .customer_email import send_booking_confirmation
+            send_booking_confirmation(reservation)
     return reservation
 
 

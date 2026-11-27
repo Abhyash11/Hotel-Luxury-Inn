@@ -8,6 +8,50 @@
   <p><strong>Reservation:</strong> {{ reservation.reference }}</p>
   <p><a href="{{ url_for('admin.staff_reservations') }}">Back to Reservations</a></p>
 
+
+  {% if can_verify and reservation.status in ("confirmed", "checked_in") %}
+  <div class="card my-4">
+    <div class="card-body">
+      <h2 class="h5">Verify ID at Reception</h2>
+      <p class="text-muted">
+        Use this form when a guest presents an original ID
+        at the hotel reception.
+      </p>
+
+      <form method="post"
+            action="{{ url_for('admin.submit_identity_at_reception',
+                               reservation_id=reservation.id) }}">
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="mb-3">
+          <label for="full_name" class="form-label">
+            Guest Full Name
+          </label>
+          <input type="text" id="full_name" name="full_name"
+                 class="form-control" maxlength="120" required>
+        </div>
+
+        <div class="mb-3">
+          <label for="document_type" class="form-label">
+            Document Type
+          </label>
+          <select id="document_type" name="document_type"
+                  class="form-select" required>
+            <option value="passport">Passport</option>
+            <option value="national_id">National ID Card</option>
+            <option value="citizenship">Citizenship Certificate</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+          Submit ID for Verification
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
   {% if identities %}
   <table class="table table-striped">
     <thead>

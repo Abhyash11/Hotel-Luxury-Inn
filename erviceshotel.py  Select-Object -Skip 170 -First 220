@@ -1,0 +1,24 @@
+ app/__init__.py                                    |   3 [32m+[m
+ app/admin/__init__.py                              |   1 [32m+[m
+ app/admin/photos.py                                | 154 [32m+++++++++++++++++++[m
+ app/models/__init__.py                             |   2 [32m+[m
+ app/models/photo.py                                |  20 [32m+++[m
+ app/public/routes.py                               |  28 [32m+++[m[31m-[m
+ app/services/photos.py                             |  58 [32m+++++++[m
+ app/static/css/hotel-gallery.css                   | 156 [32m+++++++++++++++++++[m
+ app/static/css/luxury.css                          | 168 [32m+++++++++++++++++++++[m
+ app/templates/admin/hotel/photos.html              | 130 [32m++++++++++++++++[m
+ app/templates/admin/hotel/print_confirmation.html  |  75 [32m+++++[m[31m----[m
+ app/templates/admin/hotel/types.html               |   1 [32m+[m
+ app/templates/admin/restaurant/bill.html           |  68 [32m++++++[m[31m---[m
+ app/templates/admin/restaurant/receipt.html        |  73 [32m++++++[m[31m---[m
+ app/templates/base.html                            |  94 [32m++++++[m[31m------[m
+ app/templates/home.html                            |  89 [32m++++++++++[m[31m-[m
+ app/templates/public/rooms.html                    | 144 [32m+++++++++++++[m[31m-----[m
+ .../rooms_before_test_fix_20261027_003407.html.bak | 146 [32m++++++++++++++++++[m
+ .../7fb9f3365359_add_hotel_photo_management.py     |  46 [32m++++++[m
+ tests/test_branding_backup_20261027_003536.py.bak  |  44 [32m++++++[m
+ tests/test_currency.py                             |  21 [32m+[m[31m--[m
+ tests/test_currency_backup_20261027_003949.py.bak  |  53 [32m+++++++[m
+ tests/test_premium_branding.py                     |  44 [32m++++++[m
+ 23 files changed, 1436 insertions(+), 182 deletions(-)

@@ -1,0 +1,480 @@
+=== HOTEL LUXURY INN CUSTOMER FEATURE REVIEW ===
+
+========== app\auth\routes.py ==========
+from urllib.parse import urlsplit
+
+from flask import flash, redirect, render_template, request, url_for
+from flask_login import current_user, login_required, login_user, logout_user
+from sqlalchemy import select
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from . import bp
+from .forms import LoginForm, RegisterForm
+from ..extensions import db, limiter
+from ..models.user import ROLE_CUSTOMER, User
+from ..services.audit import record
+
+# Used so a wrong email takes about as long to reject as a wrong password.
+_DUMMY_HASH = generate_password_hash("not-a-real-password")
+
+
+def _safe_next(target):
+    """Only allow redirects to paths on this same site."""
+    if not target or not target.startswith("/"):
+        return None
+    if target.startswith("//") or "\\" in target:
+        return None
+    parts = urlsplit(target)
+    if parts.scheme or parts.netloc:
+        return None
+    return target
+
+
+@bp.route("/register", methods=["GET", "POST"])
+@limiter.limit("20 per hour", methods=["POST"])
+def register():
+    if current_user.is_authenticated:
+        return redirect(url_for("auth.account"))
+    form = RegisterForm()
+    if form.validate_on_submit():
+        user = User(
+            email=form.email.data.strip().lower(),
+            full_name=form.full_name.data.strip(),
+            phone=(form.phone.data or "").strip() or None,
+            role=ROLE_CUSTOMER,  # always customer, never from the browser
+        )
+        user.set_password(form.password.data)
+        db.session.add(user)
+        db.session.flush()
+        record("register", user)
+        db.session.commit()
+        flash("Account created. Please log in.", "success")
+        return redirect(url_for("auth.login"))
+    return render_template("auth/register.html", form=form)
+
+
+@bp.route("/login", methods=["GET", "POST"])
+@limiter.limit("10 per minute", methods=["POST"])
+def login():
+    if current_user.is_authenticated:
+        return redirect(url_for("auth.account"))
+    form = LoginForm()
+    if form.validate_on_submit():
+        email = form.email.data.strip().lower()
+        user = db.session.scalar(select(User).where(User.email == email))
+        if user is None:
+            check_password_hash(_DUMMY_HASH, form.password.data)
+            ok = False
+        else:
+            ok = user.check_password(form.password.data) and user.active
+        if not ok:
+            record("login_failed", user, "email tried: " + email[:200])
+            db.session.commit()
+            flash("Invalid email or password.", "danger")
+            return render_template("auth/login.html", form=form)
+        login_user(user)
+        record("login", user)
+        db.session.commit()
+        return redirect(_safe_next(request.args.get("next")) or url_for("auth.account"))
+    return render_template("auth/login.html", form=form)
+
+
+@bp.route("/logout", methods=["POST"])
+@login_required
+def logout():
+    record("logout", current_user)
+    db.session.commit()
+    logout_user()
+    flash("You have been logged out.", "info")
+    return redirect(url_for("public.home"))
+
+
+@bp.route("/account")
+@login_required
+def account():
+    return render_template("auth/account.html")
+
+
+@bp.route('/staff-login', methods=['GET', 'POST'])
+@limiter.limit('10 per minute', methods=['POST'])
+def staff_login():
+    if current_user.is_authenticated:
+        if current_user.is_staff:
+            return redirect(url_for('admin.dashboard'))
+        return redirect(url_for('auth.account'))
+    form = LoginForm()
+    if form.validate_on_submit():
+        email = form.email.data.strip().lower()
+        user = db.session.scalar(select(User).where(User.email == email))
+        ok = user is not None and user.active and user.is_staff and user.check_password(form.password.data)
+        if not ok:
+            if user is None:
+                check_password_hash(_DUMMY_HASH, form.password.data)
+            record('staff_login_failed', user, 'staff login attempt')
+            db.session.commit()
+            flash('Invalid staff credentials.', 'danger')
+        else:
+            login_user(user)
+            record('staff_login', user)
+            db.session.commit()
+            return redirect(url_for('admin.dashboard'))
+    return render_template('auth/staff_login.html', form=form)
+
+========== app\auth\forms.py ==========
+from flask_wtf import FlaskForm
+from sqlalchemy import select
+from wtforms import PasswordField, StringField, SubmitField
+from wtforms.validators import (
+    DataRequired,
+    Email,
+    EqualTo,
+    Length,
+    Optional,
+    ValidationError,
+)
+
+from ..extensions import db
+from ..models.user import User
+
+
+class RegisterForm(FlaskForm):
+    full_name = StringField(
+        "Full name", validators=[DataRequired(), Length(max=120)]
+    )
+    email = StringField(
+        "Email", validators=[DataRequired(), Email(), Length(max=254)]
+    )
+    phone = StringField("Phone (optional)", validators=[Optional(), Length(max=30)])
+    password = PasswordField(
+        "Password (at least 10 characters)",
+        validators=[DataRequired(), Length(min=10, max=128)],
+    )
+    confirm = PasswordField(
+        "Confirm password",
+        validators=[DataRequired(), EqualTo("password", message="Passwords must match.")],
+    )
+    submit = SubmitField("Create account")
+
+    def validate_email(self, field):
+        email = field.data.strip().lower()
+        exists = db.session.scalar(select(User.id).where(User.email == email))
+        if exists:
+            raise ValidationError("An account with this email already exists.")
+
+
+class LoginForm(FlaskForm):
+    email = StringField("Email", validators=[DataRequired(), Length(max=254)])
+    password = PasswordField("Password", validators=[DataRequired(), Length(max=128)])
+    submit = SubmitField("Log in")
+
+========== app\models\user.py ==========
+from flask_login import UserMixin
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from ..extensions import db, login_manager
+from .base import TimestampMixin
+
+ROLE_ADMIN = "admin"
+ROLE_MANAGER = "manager"
+ROLE_RECEPTION = "receptionist"
+ROLE_RESTAURANT = "restaurant_staff"
+ROLE_KITCHEN = "kitchen_staff"
+ROLE_HOUSEKEEPING = "housekeeping"
+ROLE_CUSTOMER = "customer"
+
+STAFF_ROLES = (
+    ROLE_ADMIN,
+    ROLE_MANAGER,
+    ROLE_RECEPTION,
+    ROLE_RESTAURANT,
+    ROLE_KITCHEN,
+    ROLE_HOUSEKEEPING,
+)
+ALL_ROLES = STAFF_ROLES + (ROLE_CUSTOMER,)
+
+
+class User(UserMixin, TimestampMixin, db.Model):
+    __tablename__ = "users"
+
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(254), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(256), nullable=False)
+    full_name = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(30))
+    role = db.Column(db.String(30), nullable=False, default=ROLE_CUSTOMER)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "role IN (" + ", ".join("'" + r + "'" for r in ALL_ROLES) + ")",
+            name="ck_users_role",
+        ),
+    )
+
+    @property
+    def is_active(self):
+        return self.active
+
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+    @property
+    def is_staff(self):
+        return self.role in STAFF_ROLES
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    try:
+        uid = int(user_id)
+    except (TypeError, ValueError):
+        return None
+    user = db.session.get(User, uid)
+    if user is None or not user.active:
+        return None
+    return user
+
+========== app\models\hotel.py ==========
+from ..extensions import db
+from .base import TimestampMixin
+
+HOUSEKEEPING_STATUSES = ("clean", "dirty", "cleaning", "inspected")
+RESERVATION_STATUSES = (
+    "pending",
+    "confirmed",
+    "checked_in",
+    "checked_out",
+    "cancelled",
+    "no_show",
+)
+
+
+def _in(column, values):
+    return column + " IN (" + ", ".join("'" + v + "'" for v in values) + ")"
+
+
+class RoomType(TimestampMixin, db.Model):
+    __tablename__ = "room_types"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(80), unique=True, nullable=False)
+    description = db.Column(db.Text)
+    amenities = db.Column(db.Text)
+    base_rate_cents = db.Column(db.Integer, nullable=False)
+    max_adults = db.Column(db.Integer, nullable=False, default=2)
+    max_guests = db.Column(db.Integer, nullable=False, default=2)
+    active = db.Column(db.Boolean, nullable=False, default=True)
+
+    rooms = db.relationship("Room", back_populates="room_type")
+
+    __table_args__ = (
+        db.CheckConstraint("base_rate_cents >= 0", name="ck_room_types_rate"),
+        db.CheckConstraint("max_adults >= 1", name="ck_room_types_adults"),
+        db.CheckConstraint("max_guests >= max_adults", name="ck_room_types_guests"),
+    )
+
+
+class Room(TimestampMixin, db.Model):
+    __tablename__ = "rooms"
+
+    id = db.Column(db.Integer, primary_key=True)
+    room_number = db.Column(db.String(10), unique=True, nullable=False)
+    floor = db.Column(db.Integer)
+    room_type_id = db.Column(
+        db.Integer, db.ForeignKey("room_types.id"), nullable=False, index=True
+    )
+    active = db.Column(db.Boolean, nullable=False, default=True)
+    housekeeping_status = db.Column(db.String(20), nullable=False, default="clean")
+    notes = db.Column(db.String(255))
+
+    room_type = db.relationship("RoomType", back_populates="rooms")
+
+    __table_args__ = (
+        db.CheckConstraint(
+            _in("housekeeping_status", HOUSEKEEPING_STATUSES),
+            name="ck_rooms_housekeeping",
+        ),
+    )
+
+
+class RatePeriod(TimestampMixin, db.Model):
+    """A seasonal nightly price. end_date is NOT included."""
+
+    __tablename__ = "rate_periods"
+
+    id = db.Column(db.Integer, primary_key=True)
+    room_type_id = db.Column(
+        db.Integer, db.ForeignKey("room_types.id"), nullable=False, index=True
+    )
+    name = db.Column(db.String(80), nullable=False)
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    nightly_rate_cents = db.Column(db.Integer, nullable=False)
+
+    __table_args__ = (
+        db.CheckConstraint("end_date > start_date", name="ck_rate_periods_dates"),
+        db.CheckConstraint("nightly_rate_cents >= 0", name="ck_rate_periods_rate"),
+    )
+
+
+class RoomBlock(TimestampMixin, db.Model):
+    """Maintenance block. end_date is NOT included."""
+
+    __tablename__ = "room_blocks"
+
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(
+        db.Integer, db.ForeignKey("rooms.id"), nullable=False, index=True
+    )
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    reason = db.Column(db.String(255), nullable=False)
+    created_by_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (
+        db.CheckConstraint("end_date > start_date", name="ck_room_blocks_dates"),
+    )
+
+
+class Reservation(TimestampMixin, db.Model):
+    """check_in_date is included, check_out_date is NOT (half-open range)."""
+
+    __tablename__ = "reservations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    reference = db.Column(db.String(16), unique=True, nullable=False, index=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    room_type_id = db.Column(
+        db.Integer, db.ForeignKey("room_types.id"), nullable=False, index=True
+    )
+    room_id = db.Column(
+        db.Integer, db.ForeignKey("rooms.id"), nullable=False, index=True
+    )
+    check_in_date = db.Column(db.Date, nullable=False, index=True)
+    check_out_date = db.Column(db.Date, nullable=False)
+    adults = db.Column(db.Integer, nullable=False)
+    children = db.Column(db.Integer, nullable=False, default=0)
+    guest_name = db.Column(db.String(120), nullable=False)
+    guest_email = db.Column(db.String(254), nullable=False)
+    guest_phone = db.Column(db.String(30))
+    special_requests = db.Column(db.Text)
+    status = db.Column(db.String(20), nullable=False, default="pending", index=True)
+    total_cents = db.Column(db.Integer, nullable=False)
+    expires_at = db.Column(db.DateTime(timezone=True))
+    actual_check_in_at = db.Column(db.DateTime(timezone=True))
+    actual_check_out_at = db.Column(db.DateTime(timezone=True))
+    cancelled_at = db.Column(db.DateTime(timezone=True))
+    cancel_reason = db.Column(db.String(255))
+
+    room = db.relationship("Room")
+    room_type = db.relationship("RoomType")
+
+    __table_args__ = (
+        db.CheckConstraint(
+            "check_out_date > check_in_date", name="ck_reservations_dates"
+        ),
+        db.CheckConstraint("adults >= 1", name="ck_reservations_adults"),
+        db.CheckConstraint("children >= 0", name="ck_reservations_children"),
+        db.CheckConstraint("total_cents >= 0", name="ck_reservations_total"),
+        db.CheckConstraint(
+            _in("status", RESERVATION_STATUSES), name="ck_reservations_status"
+        ),
+    )
+
+
+class RoomNight(db.Model):
+    """One sticker on the wall calendar: a room is taken on one night.
+
+    The UNIQUE rule below is what makes double-booking impossible.
+    """
+
+    __tablename__ = "room_nights"
+
+    id = db.Column(db.Integer, primary_key=True)
+    room_id = db.Column(db.Integer, db.ForeignKey("rooms.id"), nullable=False)
+    night = db.Column(db.Date, nullable=False)
+    reservation_id = db.Column(
+        db.Integer,
+        db.ForeignKey("reservations.id", ondelete="CASCADE"),
+        index=True,
+    )
+    block_id = db.Column(
+        db.Integer, db.ForeignKey("room_blocks.id", ondelete="CASCADE"), index=True
+    )
+    rate_cents = db.Column(db.Integer)
+
+    __table_args__ = (
+        db.UniqueConstraint("room_id", "night", name="uq_room_nights_room_night"),
+        db.CheckConstraint(
+            "(reservation_id IS NOT NULL AND block_id IS NULL) OR "
+            "(reservation_id IS NULL AND block_id IS NOT NULL)",
+            name="ck_room_nights_one_owner",
+        ),
+    )
+
+========== app\models\guest_payment.py ==========
+from ..extensions import db
+from .base import TimestampMixin
+
+
+class GuestPayment(TimestampMixin, db.Model):
+    """Money actually received against a reservation, not a restaurant cash sale."""
+    __tablename__ = "guest_payments"
+    id = db.Column(db.Integer, primary_key=True)
+    reservation_id = db.Column(db.Integer, db.ForeignKey("reservations.id"), nullable=False, index=True)
+    amount_cents = db.Column(db.Integer, nullable=False)
+    method = db.Column(db.String(20), nullable=False)
+    reference = db.Column(db.String(100))
+    received_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    reservation = db.relationship("Reservation", backref="guest_payments")
+    __table_args__ = (
+        db.CheckConstraint("amount_cents > 0", name="ck_guest_payments_positive"),
+        db.CheckConstraint("method IN ('cash', 'bank_transfer', 'card', 'other')", name="ck_guest_payments_method"),
+    )
+
+========== app\templates\auth\account.html ==========
+{% extends "base.html" %}
+{% block title %}My account - {{ business_name }}{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">My account</h1>
+<dl class="row">
+  <dt class="col-sm-3">Name</dt><dd class="col-sm-9">{{ current_user.full_name }}</dd>
+  <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ current_user.email }}</dd>
+  <dt class="col-sm-3">Role</dt><dd class="col-sm-9">{{ current_user.role }}</dd>
+</dl>
+<p class="text-muted">Your bookings and orders will appear here in later phases.</p>
+{% endblock %}
+
+========== app\templates\auth\login.html ==========
+{% extends "base.html" %}
+{% from "_macros.html" import render_field %}
+{% block title %}Log in - {{ business_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-lg-4">
+    <h1 class="h3 mb-3">Log in</h1>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ render_field(form.email) }}
+      {{ render_field(form.password) }}
+      {{ form.submit(class="btn btn-dark w-100") }}
+    </form>
+    <p class="mt-3 text-muted">No account? <a href="{{ url_for('auth.register') }}">Register</a></p>
+  </div>
+</div>
+{% endblock %}
+
+========== app\public\__init__.py ==========
+from flask import Blueprint
+
+bp = Blueprint("public", __name__)
+
+from . import routes  # noqa: E402,F401
+# from . import guest_documents  # Disabled until security review

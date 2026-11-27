@@ -1,0 +1,163 @@
+﻿{% extends "base.html" %}
+{% block title %}Hotel Finance - {{ business_name }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Hotel Finance Dashboard</h1>
+
+<p class="text-muted">
+  Guest account collections and hotel expenses. Guest collections may include restaurant room-service payments.
+  Separate hotel-only cash income is not yet available.
+</p>
+
+<div class="row g-3 mb-4">
+  {% for label, value in [
+    ("Booked Room Value", room_revenue),
+    ("Guest Payments Collected", income),
+    ("Hotel Expenses", expenses),
+    ("Collections Minus Hotel Expenses", net)
+  ] %}
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted">{{ label }}</div>
+        <div class="fs-4 fw-bold">
+          NPR {{ "%.2f"|format(value / 100) }}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<h2 class="h5">Monthly Income vs Expenses</h2>
+<div class="table-responsive mb-4">
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Month</th>
+        <th>Guest Collections (NPR)</th>
+        <th>Expenses (NPR)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in chart %}
+      <tr>
+        <td>{{ item.month }}</td>
+        <td>{{ "%.2f"|format(item.income) }}</td>
+        <td>{{ "%.2f"|format(item.expenses) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="3">No financial records yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h5 mt-4">Monthly Finance Graph</h2>
+
+<div class="card card-body mb-4">
+  <canvas id="financeChart" height="110"></canvas>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const data = {{ chart | tojson }};
+    const canvas = document.getElementById("financeChart");
+
+    if (!canvas || !window.Chart) return;
+
+    new Chart(canvas, {
+        type: "bar",
+        data: {
+            labels: data.map(item => item.month),
+            datasets: [
+                {
+                    label: "Income (NPR)",
+                    data: data.map(item => item.income),
+                    backgroundColor: "#2563eb"
+                },
+                {
+                    label: "Expenses (NPR)",
+                    data: data.map(item => item.expenses),
+                    backgroundColor: "#dc2626"
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+});
+</script>
+<h2 class="h5">Record Hotel Expense</h2>
+<form method="post" class="card card-body mb-4">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="mb-3">
+    <label class="form-label" for="description">Description</label>
+    <input class="form-control" id="description" name="description"
+           maxlength="200" required>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="category">Category</label>
+    <select class="form-select" id="category" name="category" required>
+      <option value="utilities">Utilities</option>
+      <option value="maintenance">Maintenance</option>
+      <option value="salary">Salary</option>
+      <option value="supplies">Supplies</option>
+      <option value="other">Other</option>
+    </select>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <label class="form-label" for="amount">Amount (NPR)</label>
+      <input class="form-control" id="amount" name="amount"
+             type="number" min="0.01" step="0.01" required>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="expense_date">Expense Date</label>
+      <input class="form-control" id="expense_date" name="expense_date"
+             type="date" value="{{ today }}" required>
+    </div>
+  </div>
+
+  <button class="btn btn-primary" type="submit">
+    Save Expense
+  </button>
+</form>
+
+<h2 class="h5">Recent Expenses</h2>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Description</th>
+        <th>Category</th>
+        <th>Amount (NPR)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for expense in expense_records[:20] %}
+      <tr>
+        <td>{{ expense.expense_date }}</td>
+        <td>{{ expense.description }}</td>
+        <td>{{ expense.category|title }}</td>
+        <td>{{ "%.2f"|format(expense.amount_cents / 100) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">No expenses recorded.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+
+

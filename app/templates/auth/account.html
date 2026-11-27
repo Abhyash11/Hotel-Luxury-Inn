@@ -1,11 +1,106 @@
 {% extends "base.html" %}
-{% block title %}My account - {{ business_name }}{% endblock %}
+{% block title %}My Account - {{ business_name }}{% endblock %}
+
 {% block content %}
-<h1 class="h3 mb-3">My account</h1>
-<dl class="row">
-  <dt class="col-sm-3">Name</dt><dd class="col-sm-9">{{ current_user.full_name }}</dd>
-  <dt class="col-sm-3">Email</dt><dd class="col-sm-9">{{ current_user.email }}</dd>
-  <dt class="col-sm-3">Role</dt><dd class="col-sm-9">{{ current_user.role }}</dd>
-</dl>
-<p class="text-muted">Your bookings and orders will appear here in later phases.</p>
+<section class="mb-4">
+  <h1 class="luxury-heading">My Account</h1>
+  <p class="text-muted">
+    Welcome, {{ current_user.full_name }}.
+    View your hotel bookings and payment history.
+  </p>
+</section>
+
+<section class="luxury-panel mb-4">
+  <h2 class="h5 mb-3">Personal Information</h2>
+  <p><strong>Name:</strong> {{ current_user.full_name }}</p>
+  <p class="mb-0">
+    <strong>Email:</strong> {{ current_user.email }}
+  </p>
+</section>
+
+<section class="luxury-panel mb-4">
+  <h2 class="h4 mb-3">My Bookings</h2>
+
+  {% if bookings %}
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th>Booking Reference</th>
+          <th>Room</th>
+          <th>Check-in</th>
+          <th>Check-out</th>
+          <th>Status</th>
+          <th>Total (NPR)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for booking in bookings %}
+        <tr>
+          <td>{{ booking.reference }}</td>
+          <td>{{ booking.room_type.name }}</td>
+          <td>
+            {{ booking.check_in_date.strftime('%d %b %Y') }}
+          </td>
+          <td>
+            {{ booking.check_out_date.strftime('%d %b %Y') }}
+          </td>
+          <td>
+            <span class="badge bg-secondary">
+              {{ booking.status.replace('_', ' ').title() }}
+            </span>
+          </td>
+          <td>
+            {{ "%.2f"|format(booking.total_cents / 100) }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted mb-0">
+    You have no bookings linked to this account yet.
+  </p>
+  {% endif %}
+</section>
+
+<section class="luxury-panel mb-4">
+  <h2 class="h4 mb-3">Payment History</h2>
+
+  {% if payments %}
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th>Booking</th>
+          <th>Payment Method</th>
+          <th>Amount (NPR)</th>
+          <th>Payment Reference</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for payment in payments %}
+        <tr>
+          <td>
+            {{ booking_references[payment.reservation_id] }}
+          </td>
+          <td>
+            {{ payment.method.replace('_', ' ').title() }}
+          </td>
+          <td>
+            {{ "%.2f"|format(payment.amount_cents / 100) }}
+          </td>
+          <td>{{ payment.reference or '?' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted mb-0">
+    No payments recorded yet.
+  </p>
+  {% endif %}
+</section>
 {% endblock %}

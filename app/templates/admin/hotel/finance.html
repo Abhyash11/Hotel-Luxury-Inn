@@ -29,13 +29,42 @@
   {% endfor %}
 </div>
 
-<h2 class="h5">Monthly Income vs Expenses</h2>
+
+<h2 class="h5 mt-4">Restaurant Financial Summary</h2>
+<div class="row g-3 mb-4">
+  {% for label, value in [
+    ("Restaurant Cash Collected", restaurant_cash_collected),
+    ("Restaurant Charges to Guest Rooms", restaurant_room_charges),
+    ("Total Recorded Collections", total_collections)
+  ] %}
+  <div class="col-md-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="text-muted">{{ label }}</div>
+        <div class="fs-4 fw-bold">
+          NPR {{ "%.2f"|format(value / 100) }}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<p class="text-muted">
+  Room-service charges are outstanding or settled through
+  guest accounts. They are not added again to cash collections.
+  Total recorded collections include guest account payments
+  and direct restaurant cash payments.
+</p>
+
+<h2 class="h5">Monthly Collections and Hotel Expenses</h2>
 <div class="table-responsive mb-4">
   <table class="table table-striped">
     <thead>
       <tr>
         <th>Month</th>
-        <th>Guest Collections (NPR)</th>
+        <th>Guest Account Collections (NPR)</th>
+        <th>Restaurant Cash (NPR)</th>
+        <th>Total Collections (NPR)</th>
         <th>Expenses (NPR)</th>
       </tr>
     </thead>
@@ -44,10 +73,12 @@
       <tr>
         <td>{{ item.month }}</td>
         <td>{{ "%.2f"|format(item.income) }}</td>
+        <td>{{ "%.2f"|format(item.restaurant_cash) }}</td>
+        <td>{{ "%.2f"|format(item.total_collections) }}</td>
         <td>{{ "%.2f"|format(item.expenses) }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="3">No financial records yet.</td></tr>
+      <tr><td colspan="5">No financial records yet.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -73,9 +104,14 @@ document.addEventListener("DOMContentLoaded", function () {
             labels: data.map(item => item.month),
             datasets: [
                 {
-                    label: "Income (NPR)",
+                    label: "Guest Account Collections (NPR)",
                     data: data.map(item => item.income),
                     backgroundColor: "#2563eb"
+                },
+                {
+                    label: "Restaurant Cash (NPR)",
+                    data: data.map(item => item.restaurant_cash),
+                    backgroundColor: "#16a34a"
                 },
                 {
                     label: "Expenses (NPR)",

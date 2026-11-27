@@ -29,3 +29,4 @@ from .staff_permission import StaffPermission  # noqa: F401
 from .guest_identity import GuestIdentity  # noqa: F401
 
 from .hotel_expense import HotelExpense  # noqa: F401
+from .guest_document import GuestDocument

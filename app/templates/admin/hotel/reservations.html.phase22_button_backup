@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Front Desk Reservations{% endblock %}
+{% block content %}
+<h1>Front Desk Reservations</h1>
+<p><a class="btn btn-primary" href="{{ url_for('admin.hotel_walkin') }}">Register walk-in guest</a></p>
+<p><a href="{{ url_for('admin.housekeeping') }}">Housekeeping</a></p>
+<table class="table table-striped">
+  <thead>
+    <tr><th>Reference</th><th>Guest</th><th>Room</th>
+        <th>Scheduled check-in</th><th>Scheduled check-out</th><th>Actual check-in (NPT)</th><th>Actual checkout (NPT)</th><th>Status</th><th>Action</th></tr>
+  </thead>
+  <tbody>
+  {% for r in reservations %}
+    <tr>
+      <td><a href="{{ url_for('admin.guest_account', reservation_id=r.id) }}">{{ r.reference }}</a><br><a class="small" href="{{ url_for('admin.guest_account', reservation_id=r.id) }}">Guest Account / Bill</a>{% if can_view_identity %}<br><a class="small" href="{{ url_for('admin.reservation_identities', reservation_id=r.id) }}">Identity Verification</a>{% endif %}</td>
+      <td>{{ r.guest_name }}</td>
+      <td>{{ r.room.room_number }}</td>
+      <td>{{ r.check_in_date }}</td>
+      <td>{{ r.check_out_date }}</td>
+      <td>{{ r.actual_check_in_at | nepal_time }}</td>
+      <td>{{ r.actual_check_out_at | nepal_time }}</td>
+      <td>{{ r.status }}</td>
+      <td>
+        {% if r.status == "pending" %}
+          {% set action = "confirm" %}
+          {% set label = "Confirm" %}
+        {% elif r.status == "confirmed" %}
+          {% set action = "check-in" %}
+          {% set label = "Check In" %}
+        {% else %}
+          {% set action = "check-out" %}
+          {% set label = "Check Out" %}
+        {% endif %}
+        <form method="post"
+              action="{{ url_for('admin.staff_reservation_action',
+                                 reservation_id=r.id, action=action) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-primary">{{ label }}</button>
+        </form>
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9">No active reservations.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<div class="container my-3">
+  <h3>Print Hotel Booking Confirmations</h3>
+  {% for reservation in reservations %}
+    <p>
+      <strong>{{ reservation.reference }}</strong>
+      ? {{ reservation.guest_name }}
+
+      <a href="{{ url_for('admin.hotel_print_confirmation',
+                         reservation_id=reservation.id) }}"
+         target="_blank"
+         rel="noopener">
+        Print Confirmation
+      </a>
+    </p>
+  {% endfor %}
+</div>
+{% endblock %}

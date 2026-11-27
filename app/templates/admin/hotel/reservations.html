@@ -12,7 +12,13 @@
   <tbody>
   {% for r in reservations %}
     <tr>
-      <td><a href="{{ url_for('admin.guest_account', reservation_id=r.id) }}">{{ r.reference }}</a><br><a class="small" href="{{ url_for('admin.guest_account', reservation_id=r.id) }}">Guest Account / Bill</a>{% if can_view_identity %}<br><a class="small" href="{{ url_for('admin.reservation_identities', reservation_id=r.id) }}">Identity Verification</a>{% endif %}</td>
+      <td><a href="{{ url_for('admin.guest_account', reservation_id=r.id) }}">{{ r.reference }}</a><br><a class="small" href="{{ url_for('admin.guest_account', reservation_id=r.id) }}">Guest Account / Bill</a>{% if can_view_identity %}
+<br>
+<a class="btn btn-sm btn-outline-primary mt-2"
+   href="{{ url_for('admin.reservation_identities', reservation_id=r.id) }}">
+  ID Verification
+</a>
+{% endif %}</td>
       <td>{{ r.guest_name }}</td>
       <td>{{ r.room.room_number }}</td>
       <td>{{ r.check_in_date }}</td>

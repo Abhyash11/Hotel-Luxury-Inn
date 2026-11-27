@@ -1,0 +1,64 @@
+﻿{% extends "base.html" %}
+{% block title %}Guest Identity Verification{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  <h1>Guest Identity Verification</h1>
+
+  <p><strong>Reservation:</strong> {{ reservation.reference }}</p>
+  <p><a href="{{ url_for('admin.staff_reservations') }}">Back to Reservations</a></p>
+
+  {% if identities %}
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Guest Name</th>
+        <th>Document Type</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for identity in identities %}
+      <tr>
+        <td>{{ identity.full_name }}</td>
+        <td>{{ identity.document_type or "Not provided" }}</td>
+        <td>{{ identity.status | replace("_", " ") | title }}</td>
+        <td>
+          {% if can_verify and identity.status == "submitted" %}
+          <div class="d-flex gap-2">
+            <form method="post"
+                  action="{{ url_for('admin.reservation_identity_decision',
+                                     reservation_id=reservation.id,
+                                     identity_id=identity.id,
+                                     decision='verified') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-success">
+                Verify
+              </button>
+            </form>
+
+            <form method="post"
+                  action="{{ url_for('admin.reservation_identity_decision',
+                                     reservation_id=reservation.id,
+                                     identity_id=identity.id,
+                                     decision='rejected') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-sm btn-danger">
+                Reject
+              </button>
+            </form>
+          </div>
+          {% else %}
+            <span class="text-muted">No action available</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p>No guest identity records are available for this reservation.</p>
+  {% endif %}
+</div>
+{% endblock %}
